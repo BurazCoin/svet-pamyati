@@ -571,6 +571,8 @@
       width: 100%;
       max-width: 360px;
       text-align: center;
+      max-height: 92vh;
+      overflow-y: auto;
     }
 
     .modal-card h3 {
@@ -592,6 +594,7 @@
       border: 1px solid var(--border-subtle);
       margin-bottom: 14px;
       display: block;
+      cursor: pointer;
     }
 
     .save-hint {
@@ -751,19 +754,21 @@
 <div class="modal-backdrop" id="postcardModal">
   <div class="modal-card">
     <h3>Памятная открытка</h3>
-    <p>Сохраните картинку или перешлите её близкому человеку</p>
-    <img id="postcardImg" class="postcard-preview" alt="Памятная открытка" />
+    <p>Нажмите на картинку или выберите удобный способ сохранения</p>
+    <img id="postcardImg" class="postcard-preview" alt="Памятная открытка" onclick="openPostcardInNewTab()" />
     <div class="actions-stack">
-      <a id="downloadCardLink" download="svet-pamyati.png" class="btn-primary">Скачать PNG</a>
-      <button class="btn-secondary" onclick="sharePostcardFile()">Поделиться файлом</button>
+      <button class="btn-primary" onclick="downloadPostcardPng()">Скачать PNG</button>
+      <button class="btn-secondary" onclick="sharePostcardFile()">Поделиться картинкой</button>
+      <button class="btn-secondary" onclick="openAppInBrowser()">Открыть сайт в браузере</button>
       <button class="btn-secondary" onclick="shareCandleText()">Переслать текст в Telegram</button>
       <button class="btn-secondary" onclick="closeModal('postcardModal')">Закрыть</button>
     </div>
-    <div class="save-hint" id="postcardStatus">В Telegram можно также зажать открытку или нажать «Переслать текст в Telegram».</div>
+    <div class="save-hint" id="postcardStatus">На веб-сайте работает «Скачать PNG». В Telegram на телефоне удобнее открыть сайт в браузере или переслать карточку.</div>
   </div>
 </div>
 
 <script>
+  const APP_URL = 'https://burazcoin.github.io/svet-pamyati/';
   const BOT_URL = 'https://t.me/svet_pamyati_bot';
   const STORAGE_KEY = 'svet_candles_v1';
   const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
@@ -786,7 +791,7 @@
   let selectedTier = { tier: 'free', hours: 3, stars: 0, title: 'Тихий огонёк · 3 часа' };
   let candles = JSON.parse(localStorage.getItem(STORAGE_KEY) || localStorage.getItem('svet_candles') || '[]');
   let currentCandle = null;
-  let currentPostcardDataUrl = null;
+  let currentPostcardBlob = null;
   let timerInterval = null;
 
   function mergeCandles(listA, listB) {
@@ -1193,27 +1198,79 @@
     ctx.fillText(`Свет Памяти · ${dateStr}`, 360, 875);
 
     const dataUrl = c.toDataURL('image/png');
-    currentPostcardDataUrl = dataUrl;
     document.getElementById('postcardImg').src = dataUrl;
-    document.getElementById('downloadCardLink').href = dataUrl;
-    document.getElementById('postcardStatus').textContent = 'На веб-сайте работает «Скачать PNG». В Telegram можно зажать картинку или нажать «Переслать текст в Telegram».';
+
+    c.toBlob((blob) => {
+      currentPostcardBlob = blob;
+    }, 'image/png');
+
+    document.getElementById('postcardStatus').textContent = 'Нажмите «Скачать PNG» в браузере или откройте сайт во внешнем браузере из Telegram.';
     document.getElementById('postcardModal').classList.add('open');
   }
 
-  async function sharePostcardFile() {
-    if (!currentPostcardDataUrl) return;
+  function downloadPostcardPng() {
+    const imgSrc = document.getElementById('postcardImg').src;
+    if (!imgSrc) return;
+    haptic('light');
+
+    try {
+      const url = currentPostcardBlob ? URL.createObjectURL(currentPostcardBlob) : imgSrc;
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `svet-pamyati-${Date.now()}.png`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      if (currentPostcardBlob) {
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+      }
+      document.getElementById('postcardStatus').textContent = 'Запрошено скачивание PNG. Если вы в Telegram — откройте сайт в браузере.';
+    } catch (e) {
+      document.getElementById('postcardStatus').textContent = 'Прямое скачивание не сработало — нажмите «Открыть сайт в браузере» или «Поделиться картинкой».';
+    }
+  }
+
+  function openPostcardInNewTab() {
+    if (!currentPostcardBlob) return;
     haptic('light');
     try {
-      const res = await fetch(currentPostcardDataUrl);
-      const blob = await res.blob();
-      const file = new File([blob], 'svet-pamyati.png', { type: 'image/png' });
+      const blobUrl = URL.createObjectURL(currentPostcardBlob);
+      const opened = window.open(blobUrl, '_blank');
+      if (!opened) {
+        window.location.href = blobUrl;
+      }
+      document.getElementById('postcardStatus').textContent = 'Открытка открыта в отдельном окне.';
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+    } catch (e) {}
+  }
+
+  function openAppInBrowser() {
+    haptic('light');
+    if (tg && tg.openLink) {
+      tg.openLink(APP_URL);
+      document.getElementById('postcardStatus').textContent = 'Страница открыта во внешнем браузере.';
+    } else {
+      window.open(APP_URL, '_blank');
+    }
+  }
+
+  async function sharePostcardFile() {
+    if (!currentPostcardBlob) return;
+    haptic('light');
+    try {
+      const file = new File([currentPostcardBlob], 'svet-pamyati.png', { type: 'image/png' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({ files: [file], title: 'Свет Памяти' });
-        document.getElementById('postcardStatus').textContent = 'Открыто системное меню отправки файла.';
+        await navigator.share({
+          files: [file],
+          title: 'Свет Памяти',
+          text: currentCandle ? `🕯 ${currentCandle.purpose} — ${currentCandle.name}` : 'Свет Памяти'
+        });
+        document.getElementById('postcardStatus').textContent = 'Открыто системное меню отправки картинки.';
         return;
       }
     } catch (e) {}
-    document.getElementById('postcardStatus').textContent = 'Отправка файла через меню устройства недоступна в этом окне — используйте пересылку в Telegram.';
+
+    document.getElementById('postcardStatus').textContent = 'Передача файла заблокирована этим окном — используйте «Переслать текст в Telegram» или откройте сайт в браузере.';
   }
 
   function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
