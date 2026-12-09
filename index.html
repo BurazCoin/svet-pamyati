@@ -287,7 +287,7 @@
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 8px;
-      margin-bottom: 18px;
+      margin-bottom: 14px;
     }
 
     .chip {
@@ -307,6 +307,16 @@
       background: rgba(245, 194, 107, 0.12);
       color: var(--accent-gold);
       font-weight: 500;
+    }
+
+    .custom-purpose-box {
+      display: none;
+      margin-bottom: 16px;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .custom-purpose-box.visible {
+      display: block;
     }
 
     .input-group {
@@ -433,6 +443,7 @@
       font-family: var(--font-serif);
       font-size: 24px;
       margin-bottom: 6px;
+      word-break: break-word;
     }
 
     .dedication-note {
@@ -440,6 +451,7 @@
       color: var(--text-muted);
       font-style: italic;
       line-height: 1.45;
+      word-break: break-word;
     }
 
     .actions-stack {
@@ -481,6 +493,8 @@
       font-size: 11.5px;
       padding: 4px 10px;
       border-radius: 99px;
+      white-space: nowrap;
+      margin-left: 8px;
     }
 
     .status-burning {
@@ -696,7 +710,11 @@
       <div class="chip selected" data-val="Светлая память">Светлая память</div>
       <div class="chip" data-val="Здоровье и сила">Здоровье и сила</div>
       <div class="chip" data-val="Благодарность">Благодарность</div>
-      <div class="chip" data-val="Мой тихий смысл">Свой смысл</div>
+      <div class="chip" data-val="__custom__">Свой смысл</div>
+    </div>
+
+    <div class="custom-purpose-box" id="customPurposeBox">
+      <input class="text-input" id="customPurposeInput" type="text" maxlength="32" placeholder="Например: За спокойный сон или дорогу домой" />
     </div>
 
     <div class="input-group">
@@ -793,9 +811,9 @@
   <div class="modal-card">
     <div style="font-size: 34px; margin-bottom: 8px;">⭐</div>
     <h3 id="modalTierTitle">Неделя света</h3>
-    <p id="modalTierDesc">Оплата в Telegram Stars подключается через бота с валютой XTR. Вы можете зажечь свечу в этом формате сейчас.</p>
+    <p id="modalTierDesc">Сейчас доступен предпросмотр формата без списания звёзд — оплата через Telegram Stars подключается отдельно.</p>
     <div class="actions-stack">
-      <button class="btn-primary" id="confirmStarsBtn" onclick="confirmStarsPayment()">Зажечь за 120 ⭐</button>
+      <button class="btn-primary" id="confirmStarsBtn" onclick="confirmStarsPayment()">Активировать формат (120 ⭐)</button>
       <button class="btn-secondary" onclick="closeModal('starsModal')">Отмена</button>
     </div>
   </div>
@@ -823,6 +841,7 @@
 <script>
   const BOT_URL = 'https://t.me/svet_pamyati_bot';
   const STORAGE_KEY = 'svet_candles_v1';
+  const BASE_ONLINE_CANDLES = 148;
   const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
   if (tg) {
     tg.ready();
@@ -845,6 +864,13 @@
   let currentCandle = null;
   let timerInterval = null;
 
+  function updateOnlineCounter() {
+    const countEl = document.getElementById('onlineCount');
+    if (!countEl) return;
+    const activePersonal = candles.filter(c => c.expiresAt > Date.now()).length;
+    countEl.textContent = BASE_ONLINE_CANDLES + activePersonal;
+  }
+
   function mergeCandles(listA, listB) {
     const map = new Map();
     [...listA, ...listB].forEach(item => {
@@ -859,6 +885,7 @@
 
   function saveCandlesEverywhere(list) {
     candles = list;
+    updateOnlineCounter();
     const raw = JSON.stringify(candles);
     localStorage.setItem(STORAGE_KEY, raw);
 
@@ -1060,6 +1087,15 @@
       document.querySelectorAll('#purposeChips .chip').forEach(c => c.classList.remove('selected'));
       chip.classList.add('selected');
       selectedPurpose = chip.dataset.val;
+
+      const customBox = document.getElementById('customPurposeBox');
+      const customInput = document.getElementById('customPurposeInput');
+      if (selectedPurpose === '__custom__') {
+        customBox.classList.add('visible');
+        customInput.focus();
+      } else {
+        customBox.classList.remove('visible');
+      }
       haptic('light');
     };
   });
@@ -1089,7 +1125,7 @@
       createAndOpenCandle(false);
     } else {
       document.getElementById('modalTierTitle').textContent = selectedTier.title;
-      document.getElementById('confirmStarsBtn').textContent = `Зажечь за ${selectedTier.stars} ⭐`;
+      document.getElementById('confirmStarsBtn').textContent = `Активировать формат (${selectedTier.stars} ⭐)`;
       document.getElementById('starsModal').classList.add('open');
     }
   }
@@ -1100,13 +1136,28 @@
     createAndOpenCandle(true);
   }
 
+  function resolvePurposeText() {
+    if (selectedPurpose === '__custom__') {
+      const customVal = document.getElementById('customPurposeInput').value.trim();
+      return customVal || 'Мой тихий смысл';
+    }
+    return selectedPurpose;
+  }
+
+  function resetCreateForm() {
+    document.getElementById('candleName').value = '';
+    document.getElementById('candleNote').value = '';
+    document.getElementById('customPurposeInput').value = '';
+  }
+
   function createAndOpenCandle(isPremium) {
+    const finalPurpose = resolvePurposeText();
     const nameInput = document.getElementById('candleName').value.trim();
     const noteInput = document.getElementById('candleNote').value.trim();
 
     const candle = {
       id: Date.now(),
-      purpose: selectedPurpose,
+      purpose: finalPurpose,
       name: nameInput || 'Тихий свет для себя',
       note: noteInput || 'Пусть в сердце будет тепло, мир и светлая память.',
       hours: selectedTier.hours,
@@ -1117,9 +1168,7 @@
 
     const updated = mergeCandles([candle], candles);
     saveCandlesEverywhere(updated);
-
-    const countEl = document.getElementById('onlineCount');
-    countEl.textContent = Number(countEl.textContent) + 1;
+    resetCreateForm();
 
     openCandleView(candle);
   }
@@ -1148,6 +1197,7 @@
       if (diff <= 0) {
         timerEl.textContent = 'Свеча тихо догорела';
         clearInterval(timerInterval);
+        updateOnlineCounter();
         return;
       }
       const totalSec = Math.floor(diff / 1000);
@@ -1187,6 +1237,17 @@
         </div>
       `;
     }).join('');
+  }
+
+  function drawFittedCenteredText(ctx, text, x, y, maxWidth, startSize, minSize, fontFamily, weight = '600') {
+    let size = startSize;
+    while (size > minSize) {
+      ctx.font = `${weight} ${size}px ${fontFamily}`;
+      if (ctx.measureText(text).width <= maxWidth) break;
+      size -= 2;
+    }
+    ctx.font = `${weight} ${size}px ${fontFamily}`;
+    ctx.fillText(text, x, y);
   }
 
   function openPostcardModal() {
@@ -1232,12 +1293,10 @@
 
     ctx.textAlign = 'center';
     ctx.fillStyle = '#f5c26b';
-    ctx.font = '500 22px Inter, sans-serif';
-    ctx.fillText(currentCandle.purpose.toUpperCase(), 360, 540);
+    drawFittedCenteredText(ctx, currentCandle.purpose.toUpperCase(), 360, 540, 560, 22, 15, 'Inter, sans-serif', '500');
 
     ctx.fillStyle = '#f5f1e8';
-    ctx.font = '600 48px Georgia, serif';
-    ctx.fillText(currentCandle.name, 360, 610);
+    drawFittedCenteredText(ctx, currentCandle.name, 360, 610, 560, 48, 28, 'Georgia, serif', '600');
 
     ctx.fillStyle = '#b8b2a6';
     ctx.font = 'italic 26px Georgia, serif';
@@ -1299,6 +1358,7 @@
     document.getElementById(id).classList.remove('open');
   }
 
+  updateOnlineCounter();
   initFlameAnimation('flameCanvas', 1);
   initFlameAnimation('activeFlameCanvas', 0.85);
   renderCommunitySparks();
