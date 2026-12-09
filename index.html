@@ -724,9 +724,9 @@
   <div class="modal-card">
     <div style="font-size: 34px; margin-bottom: 8px;">⭐</div>
     <h3 id="modalTierTitle">Неделя света</h3>
-    <p id="modalTierDesc">Тестовый режим оплаты: после подключения бота здесь откроется окно Telegram Stars.</p>
+    <p id="modalTierDesc">Для приёма Telegram Stars требуется подключённый скрипт бота (`sendInvoice` с валютой XTR). Пока бот не подключён, вы можете активировать формат вручную.</p>
     <div class="actions-stack">
-      <button class="btn-primary" id="confirmStarsBtn" onclick="confirmStarsPayment()">Зажечь (тест 120 ⭐)</button>
+      <button class="btn-primary" id="confirmStarsBtn" onclick="confirmStarsPayment()">Активировать формат (120 ⭐)</button>
       <button class="btn-secondary" onclick="closeModal('starsModal')">Отмена</button>
     </div>
   </div>
@@ -735,19 +735,17 @@
 <div class="modal-backdrop" id="postcardModal">
   <div class="modal-card">
     <h3>Памятная открытка</h3>
-    <p>Поделитесь ссылкой с открыткой или откройте страницу приложения во внешнем браузере</p>
+    <p>Откройте карточку в чате Telegram или перешлите её близкому человеку</p>
     <img id="postcardImg" class="postcard-preview" alt="Памятная открытка" />
     <div class="actions-stack">
-      <button class="btn-primary" id="saveCardBtn" onclick="saveOrSharePostcard()">Поделиться в Telegram</button>
-      <button class="btn-secondary" onclick="openAppInBrowser()">Открыть сайт в браузере</button>
+      <button class="btn-primary" id="saveCardBtn" onclick="shareCandleText()">Переслать открытку в Telegram</button>
       <button class="btn-secondary" onclick="closeModal('postcardModal')">Закрыть</button>
     </div>
-    <div class="save-hint" id="postcardStatus">Встроенный браузер Telegram на Android блокирует прямую выгрузку локальных файлов.</div>
+    <div class="save-hint" id="postcardStatus">Прямое скачивание файлов из WebView Telegram на Android ограничено клиентом.</div>
   </div>
 </div>
 
 <script>
-  const APP_URL = 'https://burazcoin.github.io/svet-pamyati/';
   const BOT_URL = 'https://t.me/svet_pamyati_bot';
   const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
   if (tg) {
@@ -957,7 +955,7 @@
       createAndOpenCandle(false);
     } else {
       document.getElementById('modalTierTitle').textContent = selectedTier.title;
-      document.getElementById('confirmStarsBtn').textContent = `Зажечь (тест ${selectedTier.stars} ⭐)`;
+      document.getElementById('confirmStarsBtn').textContent = `Активировать формат (${selectedTier.stars} ⭐)`;
       document.getElementById('starsModal').classList.add('open');
     }
   }
@@ -1117,24 +1115,8 @@
     ctx.fillText(`Свет Памяти · ${dateStr}`, 360, 875);
 
     document.getElementById('postcardImg').src = c.toDataURL('image/png');
-    document.getElementById('postcardStatus').textContent = 'Нажмите «Поделиться в Telegram» или откройте сайт во внешнем браузере.';
+    document.getElementById('postcardStatus').textContent = 'Нажмите «Переслать открытку в Telegram», чтобы отправить карточку в чат.';
     document.getElementById('postcardModal').classList.add('open');
-  }
-
-  function saveOrSharePostcard() {
-    if (!currentCandle) return;
-    shareCandleText();
-    document.getElementById('postcardStatus').textContent = 'Открыто окно выбора чата в Telegram для отправки открытки.';
-  }
-
-  function openAppInBrowser() {
-    haptic('light');
-    if (tg && tg.openLink) {
-      tg.openLink(APP_URL);
-      document.getElementById('postcardStatus').textContent = `Запрошен переход на ${APP_URL}`;
-    } else {
-      window.open(APP_URL, '_blank');
-    }
   }
 
   function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
