@@ -1,0 +1,1189 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Свет Памяти — Цифровой уголок тишины</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-deep: #0b0c10;
+      --bg-card: rgba(255, 255, 255, 0.045);
+      --bg-card-hover: rgba(255, 255, 255, 0.08);
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(245, 194, 107, 0.45);
+      --text-main: #f3efe6;
+      --text-muted: #9a968e;
+      --accent-gold: #f5c26b;
+      --accent-amber: #e68a2e;
+      --accent-glow: rgba(245, 180, 80, 0.25);
+      --font-serif: 'Cormorant Garamond', Georgia, serif;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: radial-gradient(circle at 50% 25%, #1c1713 0%, #0d0e12 58%, #07080a 100%);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      overflow-x: hidden;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 440px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      padding: 16px 18px 88px;
+    }
+
+    /* Верхняя панель */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 0 12px;
+      z-index: 5;
+    }
+
+    .brand {
+      font-family: var(--font-serif);
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: 0.4px;
+      color: var(--accent-gold);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sound-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      border-radius: 20px;
+      padding: 6px 12px;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .sound-btn.active {
+      border-color: var(--border-gold);
+      color: var(--accent-gold);
+      background: rgba(245, 194, 107, 0.08);
+    }
+
+    /* Экраны */
+    .screen {
+      display: none;
+      flex-direction: column;
+      flex: 1;
+      animation: fadeIn 0.35s ease;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Главный экран */
+    .live-counter {
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-subtle);
+      padding: 7px 14px;
+      border-radius: 99px;
+      align-self: center;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .pulse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-gold);
+      box-shadow: 0 0 8px var(--accent-gold);
+      animation: pulse 2.2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.8); }
+    }
+
+    .candle-stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      min-height: 310px;
+      margin: 10px 0;
+    }
+
+    #flameCanvas {
+      width: 240px;
+      height: 290px;
+      display: block;
+    }
+
+    .ambient-lights {
+      position: absolute;
+      inset: 0;
+      pointer-events: auto;
+      overflow: hidden;
+    }
+
+    .mini-spark {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #ffe4a3 0%, rgba(245, 166, 35, 0.2) 70%, transparent 100%);
+      cursor: pointer;
+      transition: transform 0.25s ease;
+      animation: floatSpark 4s ease-in-out infinite;
+    }
+
+    .mini-spark:hover {
+      transform: scale(1.6);
+    }
+
+    @keyframes floatSpark {
+      0%, 100% { transform: translateY(0px); opacity: 0.7; }
+      50% { transform: translateY(-6px); opacity: 1; }
+    }
+
+    .spark-tooltip {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(20, 19, 18, 0.92);
+      border: 1px solid var(--border-gold);
+      padding: 8px 14px;
+      border-radius: 12px;
+      font-size: 12.5px;
+      color: var(--text-main);
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+      z-index: 10;
+    }
+
+    .spark-tooltip.visible {
+      opacity: 1;
+    }
+
+    .hero-copy {
+      text-align: center;
+      margin-bottom: 22px;
+    }
+
+    .hero-copy h1 {
+      font-family: var(--font-serif);
+      font-size: 28px;
+      font-weight: 500;
+      line-height: 1.2;
+      margin-bottom: 8px;
+    }
+
+    .hero-copy p {
+      font-size: 13.5px;
+      color: var(--text-muted);
+      line-height: 1.5;
+      max-width: 320px;
+      margin: 0 auto;
+    }
+
+    /* Кнопки */
+    .btn-primary {
+      width: 100%;
+      padding: 15px 20px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(135deg, #f5c26b 0%, #d98a2b 100%);
+      color: #16110a;
+      font-weight: 600;
+      font-size: 15px;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(230, 138, 46, 0.28);
+      transition: transform 0.15s ease, box-shadow 0.2s ease;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    .btn-secondary {
+      width: 100%;
+      padding: 13px 18px;
+      border-radius: 14px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-weight: 500;
+      font-size: 14px;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .btn-secondary:hover {
+      background: var(--bg-card-hover);
+    }
+
+    /* Экран создания */
+    .section-title {
+      font-family: var(--font-serif);
+      font-size: 25px;
+      margin-bottom: 4px;
+    }
+
+    .section-sub {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 18px;
+    }
+
+    .label {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .chips-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .chip {
+      padding: 11px 12px;
+      border-radius: 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      font-size: 13.5px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .chip.selected {
+      border-color: var(--accent-gold);
+      background: rgba(245, 194, 107, 0.12);
+      color: var(--accent-gold);
+      font-weight: 500;
+    }
+
+    .input-group {
+      margin-bottom: 16px;
+    }
+
+    .text-input {
+      width: 100%;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 12px 14px;
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s ease;
+    }
+
+    .text-input:focus {
+      border-color: var(--accent-gold);
+    }
+
+    .text-input::placeholder {
+      color: #68645e;
+    }
+
+    /* Тарифы */
+    .tiers-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .tier-card {
+      padding: 13px 15px;
+      border-radius: 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      position: relative;
+    }
+
+    .tier-card.selected {
+      border-color: var(--accent-gold);
+      background: rgba(245, 194, 107, 0.09);
+      box-shadow: 0 0 20px rgba(245, 194, 107, 0.08);
+    }
+
+    .tier-badge {
+      position: absolute;
+      top: -8px;
+      right: 14px;
+      background: var(--accent-gold);
+      color: #16110a;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 99px;
+      text-transform: uppercase;
+    }
+
+    .tier-info h4 {
+      font-size: 14.5px;
+      font-weight: 500;
+      margin-bottom: 3px;
+    }
+
+    .tier-info p {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .tier-price {
+      font-weight: 600;
+      font-size: 14px;
+      color: var(--accent-gold);
+      white-space: nowrap;
+      margin-left: 10px;
+    }
+
+    /* Активная свеча и открытка */
+    .active-candle-box {
+      text-align: center;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .timer-pill {
+      font-variant-numeric: tabular-nums;
+      font-size: 13px;
+      color: var(--accent-gold);
+      background: rgba(245, 194, 107, 0.1);
+      border: 1px solid var(--border-gold);
+      padding: 5px 14px;
+      border-radius: 99px;
+      margin-bottom: 12px;
+    }
+
+    .dedication-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 16px;
+      width: 100%;
+      margin: 14px 0 18px;
+    }
+
+    .dedication-purpose {
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--accent-gold);
+      margin-bottom: 4px;
+    }
+
+    .dedication-name {
+      font-family: var(--font-serif);
+      font-size: 24px;
+      margin-bottom: 6px;
+    }
+
+    .dedication-note {
+      font-size: 13.5px;
+      color: var(--text-muted);
+      font-style: italic;
+      line-height: 1.45;
+    }
+
+    .actions-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: 100%;
+    }
+
+    /* Моя память */
+    .memory-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .memory-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+    }
+
+    .memory-item-left h4 {
+      font-size: 15px;
+      font-weight: 500;
+      margin-bottom: 3px;
+    }
+
+    .memory-item-left p {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .status-tag {
+      font-size: 11.5px;
+      padding: 4px 10px;
+      border-radius: 99px;
+    }
+
+    .status-burning {
+      background: rgba(245, 194, 107, 0.14);
+      color: var(--accent-gold);
+    }
+
+    .status-ended {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-muted);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 50px 20px;
+      color: var(--text-muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    /* Нижняя навигация */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 440px;
+      background: rgba(12, 13, 17, 0.92);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      justify-content: space-around;
+      padding: 10px 0 14px;
+      z-index: 20;
+    }
+
+    .nav-item {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 11.5px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      transition: color 0.2s ease;
+    }
+
+    .nav-item.active {
+      color: var(--accent-gold);
+    }
+
+    .nav-icon {
+      font-size: 18px;
+    }
+
+    /* Модальное окно оплаты Stars и Открытки */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: #15161b;
+      border: 1px solid var(--border-gold);
+      border-radius: 20px;
+      padding: 22px;
+      width: 100%;
+      max-width: 360px;
+      text-align: center;
+    }
+
+    .modal-card h3 {
+      font-family: var(--font-serif);
+      font-size: 24px;
+      margin-bottom: 8px;
+    }
+
+    .modal-card p {
+      font-size: 13.5px;
+      color: var(--text-muted);
+      line-height: 1.45;
+      margin-bottom: 18px;
+    }
+
+    .postcard-preview {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      margin-bottom: 14px;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-shell">
+  <!-- Верхняя панель -->
+  <header class="top-bar">
+    <div class="brand">
+      <span>🕯</span> Свет Памяти
+    </div>
+    <button class="sound-btn" id="soundToggle" onclick="toggleAmbientSound()">
+      <span id="soundIcon">🔇</span> <span id="soundLabel">Тишина</span>
+    </button>
+  </header>
+
+  <!-- ЭКРАН 1: Главный (Свет) -->
+  <main class="screen active" id="screen-home">
+    <div class="live-counter">
+      <span class="pulse-dot"></span>
+      <span>Сейчас рядом горит <strong id="onlineCount">148</strong> свечей</span>
+    </div>
+
+    <div class="candle-stage">
+      <div class="ambient-lights" id="ambientLights"></div>
+      <canvas id="flameCanvas" width="240" height="290"></canvas>
+      <div class="spark-tooltip" id="sparkTooltip"></div>
+    </div>
+
+    <div class="hero-copy">
+      <h1>Тихое место для памяти и тепла</h1>
+      <p>Зажгите символическую свечу в память о близких, за здоровье или в знак благодарности.</p>
+    </div>
+
+    <button class="btn-primary" onclick="switchScreen('create')">Зажечь свечу</button>
+  </main>
+
+  <!-- ЭКРАН 2: Конструктор свечи -->
+  <section class="screen" id="screen-create">
+    <h2 class="section-title">Зажечь свечу</h2>
+    <p class="section-sub">Настройте намерение и выберите длительность горения</p>
+
+    <span class="label">Намерение</span>
+    <div class="chips-grid" id="purposeChips">
+      <div class="chip selected" data-val="Светлая память">Светлая память</div>
+      <div class="chip" data-val="Здоровье и сила">Здоровье и сила</div>
+      <div class="chip" data-val="Благодарность">Благодарность</div>
+      <div class="chip" data-val="Мой тихий смысл">Свой смысл</div>
+    </div>
+
+    <div class="input-group">
+      <label class="label" for="candleName">Имя (необязательно)</label>
+      <input class="text-input" id="candleName" type="text" maxlength="36" placeholder="Например: Бабушка Анна или близкий человек" />
+    </div>
+
+    <div class="input-group">
+      <label class="label" for="candleNote">Короткая мысль или пожелание</label>
+      <input class="text-input" id="candleNote" type="text" maxlength="90" placeholder="Помним, любим и благодарим..." />
+    </div>
+
+    <span class="label">Формат и время</span>
+    <div class="tiers-list" id="tiersList">
+      <div class="tier-card selected" data-tier="free" data-hours="3" data-stars="0">
+        <div class="tier-info">
+          <h4>Тихий огонёк · 3 часа</h4>
+          <p>Горит на общем экране</p>
+        </div>
+        <div class="tier-price">Бесплатно</div>
+      </div>
+
+      <div class="tier-card" data-tier="day" data-hours="24" data-stars="50">
+        <div class="tier-info">
+          <h4>Сутки памяти · 24 часа</h4>
+          <p>Сохранение в архиве + открытка</p>
+        </div>
+        <div class="tier-price">50 ⭐</div>
+      </div>
+
+      <div class="tier-card" data-tier="week" data-hours="168" data-stars="120">
+        <span class="tier-badge">Частый выбор</span>
+        <div class="tier-info">
+          <h4>Неделя света · 7 дней</h4>
+          <p>Золотое сияние + памятная открытка</p>
+        </div>
+        <div class="tier-price">120 ⭐</div>
+      </div>
+
+      <div class="tier-card" data-tier="month" data-hours="720" data-stars="250">
+        <div class="tier-info">
+          <h4>Неугасимая свеча · 30 дней</h4>
+          <p>Долгая память + персональная карточка</p>
+        </div>
+        <div class="tier-price">250 ⭐</div>
+      </div>
+    </div>
+
+    <button class="btn-primary" id="igniteBtn" onclick="handleIgniteClick()">Зажечь свечу бесплатно</button>
+  </section>
+
+  <!-- ЭКРАН 3: Активная свеча -->
+  <section class="screen" id="screen-active">
+    <div class="active-candle-box">
+      <div class="timer-pill" id="activeTimer">Осталось: 02:59:59</div>
+      <canvas id="activeFlameCanvas" width="220" height="250"></canvas>
+
+      <div class="dedication-card">
+        <div class="dedication-purpose" id="viewPurpose">Светлая память</div>
+        <div class="dedication-name" id="viewName">Для себя</div>
+        <div class="dedication-note" id="viewNote">«Пусть внутри будет светло и спокойно»</div>
+      </div>
+
+      <div class="actions-stack">
+        <button class="btn-primary" id="postcardBtn" onclick="openPostcardModal()">Создать памятную открытку</button>
+        <button class="btn-secondary" onclick="shareCandleText()">Отправить близкому в Telegram</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ЭКРАН 4: Моя память -->
+  <section class="screen" id="screen-memory">
+    <h2 class="section-title">Моя память</h2>
+    <p class="section-sub">Ваши зажжённые свечи и сохранённые даты</p>
+    <div class="memory-list" id="memoryList"></div>
+  </section>
+
+  <!-- Нижняя навигация -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" id="nav-home" onclick="switchScreen('home')">
+      <span class="nav-icon">🕯</span>
+      <span>Свет</span>
+    </button>
+    <button class="nav-item" id="nav-create" onclick="switchScreen('create')">
+      <span class="nav-icon">✨</span>
+      <span>Зажечь</span>
+    </button>
+    <button class="nav-item" id="nav-memory" onclick="switchScreen('memory')">
+      <span class="nav-icon">📖</span>
+      <span>Моя память</span>
+    </button>
+  </nav>
+</div>
+
+<!-- Модалка оплаты Stars (тестовый режим до подключения бэкенда) -->
+<div class="modal-backdrop" id="starsModal">
+  <div class="modal-card">
+    <div style="font-size: 34px; margin-bottom: 8px;">⭐</div>
+    <h3 id="modalTierTitle">Неделя света</h3>
+    <p id="modalTierDesc">Тестовый режим оплаты: после подключения бота здесь откроется окно Telegram Stars.</p>
+    <div class="actions-stack">
+      <button class="btn-primary" id="confirmStarsBtn" onclick="confirmStarsPayment()">Зажечь (тест 120 ⭐)</button>
+      <button class="btn-secondary" onclick="closeModal('starsModal')">Отмена</button>
+    </div>
+  </div>
+</div>
+
+<!-- Модалка Открытки -->
+<div class="modal-backdrop" id="postcardModal">
+  <div class="modal-card">
+    <h3>Памятная открытка</h3>
+    <p>Сохраните изображение или перешлите близкому человеку</p>
+    <img id="postcardImg" class="postcard-preview" alt="Памятная открытка" />
+    <div class="actions-stack">
+      <a id="downloadCardLink" download="svet-pamyati.png" class="btn-primary" style="text-decoration:none; display:block;">Скачать открытку</a>
+      <button class="btn-secondary" onclick="closeModal('postcardModal')">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // --- Инициализация Telegram WebApp ---
+  const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+  if (tg) {
+    tg.ready();
+    tg.expand();
+    try {
+      tg.setHeaderColor('#0b0c10');
+      tg.setBackgroundColor('#0b0c10');
+    } catch (e) {}
+  }
+
+  function haptic(type = 'light') {
+    if (tg && tg.HapticFeedback) {
+      tg.HapticFeedback.impactOccurred(type);
+    }
+  }
+
+  // --- Состояние приложения ---
+  let selectedPurpose = 'Светлая память';
+  let selectedTier = { tier: 'free', hours: 3, stars: 0, title: 'Тихий огонёк · 3 часа' };
+  let candles = JSON.parse(localStorage.getItem('svet_candles') || '[]');
+  let currentCandle = null;
+  let timerInterval = null;
+
+  // Примеры огоньков других людей на главном экране
+  const communitySparks = [
+    { x: 16, y: 24, text: 'Мария · Светлая память о маме' },
+    { x: 80, y: 20, text: 'Алексей · За здоровье близких' },
+    { x: 12, y: 58, text: 'Елена · Благодарность за прожитый день' },
+    { x: 84, y: 54, text: 'Дмитрий · Помним и любим' },
+    { x: 25, y: 76, text: 'Анна · Сил и спокойствия семье' },
+    { x: 74, y: 75, text: 'Игорь · Светлая память' }
+  ];
+
+  // --- Отрисовка живого пламени на Canvas ---
+  function initFlameAnimation(canvasId, scale = 1) {
+    const canvas = document.getElementById(canvasId);
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    let t = Math.random() * 100;
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const cx = canvas.width / 2;
+      const baseY = canvas.height * 0.72;
+
+      // Мягкое внешнее свечение
+      const glowRadius = (75 + Math.sin(t * 2.5) * 6) * scale;
+      const aura = ctx.createRadialGradient(cx, baseY - 45 * scale, 4, cx, baseY - 45 * scale, glowRadius);
+      aura.addColorStop(0, 'rgba(255, 195, 95, 0.32)');
+      aura.addColorStop(0.55, 'rgba(230, 120, 30, 0.10)');
+      aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(cx, baseY - 45 * scale, glowRadius, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Тело восковой свечи
+      const candleW = 34 * scale;
+      const candleH = 74 * scale;
+      const candleGrad = ctx.createLinearGradient(cx - candleW / 2, baseY, cx + candleW / 2, baseY);
+      candleGrad.addColorStop(0, '#cfc2ab');
+      candleGrad.addColorStop(0.45, '#f2e8d5');
+      candleGrad.addColorStop(1, '#9e8f77');
+
+      ctx.fillStyle = candleGrad;
+      ctx.beginPath();
+      ctx.roundRect(cx - candleW / 2, baseY, candleW, candleH, [6, 6, 3, 3]);
+      ctx.fill();
+
+      // Фитиль
+      ctx.strokeStyle = '#2b2118';
+      ctx.lineWidth = 2 * scale;
+      ctx.beginPath();
+      ctx.moveTo(cx, baseY);
+      ctx.lineTo(cx + Math.sin(t) * 1.5, baseY - 10 * scale);
+      ctx.stroke();
+
+      // Колебание пламени
+      const sway = Math.sin(t * 1.8) * 4 * scale + Math.cos(t * 3.1) * 1.8 * scale;
+      const flameH = (68 + Math.sin(t * 2.7) * 4) * scale;
+      const flameW = 20 * scale;
+      const tipX = cx + sway;
+      const tipY = baseY - 10 * scale - flameH;
+      const startY = baseY - 8 * scale;
+
+      // Внешний лепесток пламени
+      const flameGrad = ctx.createLinearGradient(cx, startY, tipX, tipY);
+      flameGrad.addColorStop(0, 'rgba(230, 100, 20, 0.85)');
+      flameGrad.addColorStop(0.45, 'rgba(255, 185, 65, 0.95)');
+      flameGrad.addColorStop(1, 'rgba(255, 240, 180, 0.2)');
+
+      ctx.fillStyle = flameGrad;
+      ctx.beginPath();
+      ctx.moveTo(cx, startY);
+      ctx.bezierCurveTo(cx - flameW, startY - flameH * 0.3, tipX - flameW * 0.45, tipY + flameH * 0.25, tipX, tipY);
+      ctx.bezierCurveTo(tipX + flameW * 0.45, tipY + flameH * 0.25, cx + flameW, startY - flameH * 0.3, cx, startY);
+      ctx.fill();
+
+      // Яркое ядро пламени
+      ctx.fillStyle = 'rgba(255, 250, 225, 0.92)';
+      ctx.beginPath();
+      ctx.ellipse(cx + sway * 0.3, startY - flameH * 0.24, 5.5 * scale, 15 * scale, sway * 0.015, 0, Math.PI * 2);
+      ctx.fill();
+
+      t += 0.045;
+      requestAnimationFrame(draw);
+    }
+    draw();
+  }
+
+  // --- Интерактивные огоньки сообщества ---
+  function renderCommunitySparks() {
+    const container = document.getElementById('ambientLights');
+    const tooltip = document.getElementById('sparkTooltip');
+    container.innerHTML = '';
+
+    communitySparks.forEach((s, idx) => {
+      const dot = document.createElement('div');
+      dot.className = 'mini-spark';
+      dot.style.left = s.x + '%';
+      dot.style.top = s.y + '%';
+      dot.style.animationDelay = (idx * 0.6) + 's';
+      dot.onclick = () => {
+        haptic('light');
+        tooltip.textContent = s.text;
+        tooltip.classList.add('visible');
+        clearTimeout(tooltip._hideTimer);
+        tooltip._hideTimer = setTimeout(() => tooltip.classList.remove('visible'), 2800);
+      };
+      container.appendChild(dot);
+    });
+  }
+
+  // --- Мягкий эмбиент-звук (Web Audio API) ---
+  let audioCtx = null;
+  let isSoundOn = false;
+  let masterGain = null;
+
+  function toggleAmbientSound() {
+    const btn = document.getElementById('soundToggle');
+    const icon = document.getElementById('soundIcon');
+    const label = document.getElementById('soundLabel');
+
+    if (!isSoundOn) {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.06;
+        masterGain.connect(audioCtx.destination);
+
+        [174.61, 261.63, 329.63].forEach(freq => {
+          const osc = audioCtx.createOscillator();
+          osc.type = 'sine';
+          osc.frequency.value = freq;
+          osc.connect(masterGain);
+          osc.start();
+        });
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      isSoundOn = true;
+      btn.classList.add('active');
+      icon.textContent = '🔊';
+      label.textContent = 'Тихий свет';
+    } else {
+      if (audioCtx) audioCtx.suspend();
+      isSoundOn = false;
+      btn.classList.remove('active');
+      icon.textContent = '🔇';
+      label.textContent = 'Тишина';
+    }
+    haptic('light');
+  }
+
+  // --- Навигация ---
+  function switchScreen(name) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById('screen-' + name).classList.add('active');
+
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    const navEl = document.getElementById('nav-' + name);
+    if (navEl) navEl.classList.add('active');
+
+    if (name === 'memory') renderMemoryList();
+    haptic('light');
+  }
+
+  // --- Конструктор выбора ---
+  document.querySelectorAll('#purposeChips .chip').forEach(chip => {
+    chip.onclick = () => {
+      document.querySelectorAll('#purposeChips .chip').forEach(c => c.classList.remove('selected'));
+      chip.classList.add('selected');
+      selectedPurpose = chip.dataset.val;
+      haptic('light');
+    };
+  });
+
+  document.querySelectorAll('#tiersList .tier-card').forEach(card => {
+    card.onclick = () => {
+      document.querySelectorAll('#tiersList .tier-card').forEach(c => c.classList.remove('selected'));
+      card.classList.add('selected');
+      const stars = Number(card.dataset.stars);
+      selectedTier = {
+        tier: card.dataset.tier,
+        hours: Number(card.dataset.hours),
+        stars,
+        title: card.querySelector('h4').textContent
+      };
+      const btn = document.getElementById('igniteBtn');
+      btn.textContent = stars === 0
+        ? 'Зажечь свечу бесплатно'
+        : `Зажечь за ${stars} ⭐`;
+      haptic('light');
+    };
+  });
+
+  function handleIgniteClick() {
+    haptic('medium');
+    if (selectedTier.stars === 0) {
+      createAndOpenCandle(false);
+    } else {
+      document.getElementById('modalTierTitle').textContent = selectedTier.title;
+      document.getElementById('confirmStarsBtn').textContent = `Зажечь (тест ${selectedTier.stars} ⭐)`;
+      document.getElementById('starsModal').classList.add('open');
+    }
+  }
+
+  function confirmStarsPayment() {
+    haptic('heavy');
+    closeModal('starsModal');
+    createAndOpenCandle(true);
+  }
+
+  function createAndOpenCandle(isPremium) {
+    const nameInput = document.getElementById('candleName').value.trim();
+    const noteInput = document.getElementById('candleNote').value.trim();
+
+    const candle = {
+      id: Date.now(),
+      purpose: selectedPurpose,
+      name: nameInput || 'Тихий свет для себя',
+      note: noteInput || 'Пусть в сердце будет тепло, мир и светлая память.',
+      hours: selectedTier.hours,
+      isPremium,
+      createdAt: Date.now(),
+      expiresAt: Date.now() + selectedTier.hours * 3600 * 1000
+    };
+
+    candles.unshift(candle);
+    localStorage.setItem('svet_candles', JSON.stringify(candles));
+
+    const countEl = document.getElementById('onlineCount');
+    countEl.textContent = Number(countEl.textContent) + 1;
+
+    openCandleView(candle);
+  }
+
+  function openCandleView(candle) {
+    currentCandle = candle;
+    document.getElementById('viewPurpose').textContent = candle.purpose;
+    document.getElementById('viewName').textContent = candle.name;
+    document.getElementById('viewNote').textContent = `«${candle.note}»`;
+
+    const postcardBtn = document.getElementById('postcardBtn');
+    postcardBtn.textContent = candle.isPremium
+      ? 'Открыть памятную открытку ✨'
+      : 'Создать памятную открытку';
+
+    switchScreen('active');
+    startCountdown(candle);
+  }
+
+  function startCountdown(candle) {
+    clearInterval(timerInterval);
+    const timerEl = document.getElementById('activeTimer');
+
+    function update() {
+      const diff = candle.expiresAt - Date.now();
+      if (diff <= 0) {
+        timerEl.textContent = 'Свеча тихо догорела';
+        clearInterval(timerInterval);
+        return;
+      }
+      const totalSec = Math.floor(diff / 1000);
+      const days = Math.floor(totalSec / 86400);
+      const hrs = Math.floor((totalSec % 86400) / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      const secs = totalSec % 60;
+
+      const pad = n => String(n).padStart(2, '0');
+      timerEl.textContent = days > 0
+        ? `Горит ещё: ${days} дн. ${pad(hrs)}:${pad(mins)}`
+        : `Горит ещё: ${pad(hrs)}:${pad(mins)}:${pad(secs)}`;
+    }
+    update();
+    timerInterval = setInterval(update, 1000);
+  }
+
+  // --- Список "Моя память" ---
+  function renderMemoryList() {
+    const list = document.getElementById('memoryList');
+    if (!candles.length) {
+      list.innerHTML = `<div class="empty-state">Здесь появятся ваши свечи.<br>Зажгите первую — она останется в памяти.</div>`;
+      return;
+    }
+
+    list.innerHTML = candles.map(c => {
+      const active = c.expiresAt > Date.now();
+      const dateStr = new Date(c.createdAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+      return `
+        <div class="memory-item" onclick='openCandleView(${JSON.stringify(c).replace(/'/g, "&apos;")})'>
+          <div class="memory-item-left">
+            <h4>${c.name}</h4>
+            <p>${c.purpose} · ${dateStr}</p>
+          </div>
+          <span class="status-tag ${active ? 'status-burning' : 'status-ended'}">
+            ${active ? 'Горит 🕯' : 'В памяти'}
+          </span>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // --- Генерация памятной открытки (PNG) ---
+  function openPostcardModal() {
+    if (!currentCandle) return;
+    haptic('light');
+    const c = document.createElement('canvas');
+    c.width = 720;
+    c.height = 960;
+    const ctx = c.getContext('2d');
+
+    const bg = ctx.createRadialGradient(360, 320, 40, 360, 480, 620);
+    bg.addColorStop(0, '#2b2116');
+    bg.addColorStop(0.55, '#121318');
+    bg.addColorStop(1, '#08090c');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 720, 960);
+
+    ctx.strokeStyle = 'rgba(245, 194, 107, 0.35)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(36, 36, 648, 888);
+
+    const glow = ctx.createRadialGradient(360, 320, 10, 360, 320, 190);
+    glow.addColorStop(0, 'rgba(255, 200, 105, 0.42)');
+    glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(360, 320, 190, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#efe4d0';
+    ctx.beginPath();
+    ctx.roundRect(334, 345, 52, 120, 8);
+    ctx.fill();
+
+    ctx.fillStyle = '#ffbe55';
+    ctx.beginPath();
+    ctx.ellipse(360, 290, 22, 46, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fff8dc';
+    ctx.beginPath();
+    ctx.ellipse(360, 302, 10, 24, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#f5c26b';
+    ctx.font = '500 22px Inter, sans-serif';
+    ctx.fillText(currentCandle.purpose.toUpperCase(), 360, 540);
+
+    ctx.fillStyle = '#f5f1e8';
+    ctx.font = '600 48px Georgia, serif';
+    ctx.fillText(currentCandle.name, 360, 610);
+
+    ctx.fillStyle = '#b8b2a6';
+    ctx.font = 'italic 26px Georgia, serif';
+    wrapText(ctx, `«${currentCandle.note}»`, 360, 680, 540, 38);
+
+    const dateStr = new Date(currentCandle.createdAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
+    ctx.fillStyle = 'rgba(245, 194, 107, 0.65)';
+    ctx.font = '400 20px Inter, sans-serif';
+    ctx.fillText(`Свет Памяти · ${dateStr}`, 360, 875);
+
+    const dataUrl = c.toDataURL('image/png');
+    document.getElementById('postcardImg').src = dataUrl;
+    document.getElementById('downloadCardLink').href = dataUrl;
+    document.getElementById('postcardModal').classList.add('open');
+  }
+
+  function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
+    const words = text.split(' ');
+    let line = '';
+    for (let n = 0; n < words.length; n++) {
+      const testLine = line + words[n] + ' ';
+      if (ctx.measureText(testLine).width > maxWidth && n > 0) {
+        ctx.fillText(line, x, y);
+        line = words[n] + ' ';
+        y += lineHeight;
+      } else {
+        line = testLine;
+      }
+    }
+    ctx.fillText(line, x, y);
+  }
+
+  function shareCandleText() {
+    if (!currentCandle) return;
+    haptic('light');
+    const text = `🕯 Зажжена свеча: ${currentCandle.purpose}\nДля: ${currentCandle.name}\n«${currentCandle.note}»\n\nЗажечь свою свечу в тишине: https://t.me/svet_pamyati_bot`;
+    if (tg && tg.openTelegramLink) {
+      tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent('https://t.me/svet_pamyati_bot')}&text=${encodeURIComponent(text)}`);
+    } else if (navigator.share) {
+      navigator.share({ text });
+    } else {
+      navigator.clipboard.writeText(text);
+      alert('Текст скопирован — можно вставить в любой чат');
+    }
+  }
+
+  function closeModal(id) {
+    document.getElementById(id).classList.remove('open');
+  }
+
+  // Запуск анимаций
+  initFlameAnimation('flameCanvas', 1);
+  initFlameAnimation('activeFlameCanvas', 0.85);
+  renderCommunitySparks();
+</script>
+</body>
+</html>
