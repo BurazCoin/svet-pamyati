@@ -1129,89 +1129,87 @@
     });
   }
 
+  // Звук горящей свечи без синтетических нот: тёплое дыхание пламени + редкое тихое потрескивание воска
   let audioCtx = null;
   let isSoundOn = false;
   let masterGain = null;
 
-  function createWarmNoiseBuffer(ctx) {
-    const bufferSize = ctx.sampleRate * 3;
-    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-    const output = buffer.getChannelData(0);
-    let b0 = 0, b1 = 0, b2 = 0;
+  function createCandleFlameBuffer(ctx) {
+    const durationSec = 4;
+    const length = ctx.sampleRate * durationSec;
+    const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
 
-    for (let i = 0; i < bufferSize; i++) {
+    // Розовый/коричневый тёплый шум для мягкого дыхания пламени
+    let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0;
+    for (let i = 0; i < length; i++) {
       const white = Math.random() * 2 - 1;
-      b0 = 0.99765 * b0 + white * 0.0990460;
-      b1 = 0.96300 * b1 + white * 0.2965164;
-      b2 = 0.57000 * b2 + white * 1.0526913;
-      output[i] = (b0 + b1 + b2 + white * 0.1848) * 0.04;
+      b0 = 0.99886 * b0 + white * 0.0555179;
+      b1 = 0.99332 * b1 + white * 0.0750759;
+      b2 = 0.96900 * b2 + white * 0.1538520;
+      b3 = 0.86650 * b3 + white * 0.3104856;
+      b4 = 0.55000 * b4 + white * 0.5329522;
+      b5 = -0.7616 * b5 - white * 0.0168980;
+      const pink = (b0 + b1 + b2 + b3 + b4 + b5 + white * 0.5362) * 0.025;
+
+      // Очень редкие и мягкие микро-импульсы воска без резких щелчков
+      let waxPop = 0;
+      if (Math.random() < 0.00018) {
+        const popLen = Math.min(length - i, Math.floor(ctx.sampleRate * 0.012));
+        for (let k = 0; k < popLen; k++) {
+          const env = Math.sin((k / popLen) * Math.PI);
+          data[i + k] += (Math.random() * 2 - 1) * env * env * 0.09;
+        }
+      }
+
+      data[i] += pink + waxPop;
     }
     return buffer;
   }
 
-  function initRelaxAudio() {
+  function initCandleAudio() {
     audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-
-    const lowpass = audioCtx.createBiquadFilter();
-    lowpass.type = 'lowpass';
-    lowpass.frequency.value = 520;
-    lowpass.Q.value = 0.7;
 
     masterGain = audioCtx.createGain();
     masterGain.gain.value = 0.0001;
-
-    lowpass.connect(masterGain);
     masterGain.connect(audioCtx.destination);
 
-    // Открытый тёплый созвучный строй (D3, A3, E4)
-    const notes = [
-      { freq: 146.83, gain: 0.045 },
-      { freq: 220.00, gain: 0.032 },
-      { freq: 329.63, gain: 0.018 }
-    ];
+    const flameSource = audioCtx.createBufferSource();
+    flameSource.buffer = createCandleFlameBuffer(audioCtx);
+    flameSource.loop = true;
 
-    notes.forEach(({ freq, gain }, idx) => {
-      const osc = audioCtx.createOscillator();
-      const voiceGain = audioCtx.createGain();
-      const lfo = audioCtx.createOscillator();
-      const lfoGain = audioCtx.createGain();
+    // Срезаем высокие «шипящие» частоты и слишком гулкий низ, оставляя тепло пламени
+    const highpass = audioCtx.createBiquadFilter();
+    highpass.type = 'highpass';
+    highpass.frequency.value = 180;
+    highpass.Q.value = 0.6;
 
-      osc.type = 'sine';
-      osc.frequency.value = freq;
-      voiceGain.gain.value = gain;
+    const lowpass = audioCtx.createBiquadFilter();
+    lowpass.type = 'lowpass';
+    lowpass.frequency.value = 880;
+    lowpass.Q.value = 0.8;
 
-      // Медленное дыхание громкости каждого голоса
-      lfo.type = 'sine';
-      lfo.frequency.value = 0.08 + idx * 0.025;
-      lfoGain.gain.value = gain * 0.35;
+    // Лёгкое живое колебание интенсивности пламени
+    const flameGain = audioCtx.createGain();
+    flameGain.gain.value = 0.55;
 
-      lfo.connect(lfoGain);
-      lfoGain.connect(voiceGain.gain);
+    const breathLfo = audioCtx.createOscillator();
+    breathLfo.type = 'sine';
+    breathLfo.frequency.value = 0.14;
 
-      osc.connect(voiceGain);
-      voiceGain.connect(lowpass);
+    const breathDepth = audioCtx.createGain();
+    breathDepth.gain.value = 0.14;
 
-      osc.start();
-      lfo.start();
-    });
+    breathLfo.connect(breathDepth);
+    breathDepth.connect(flameGain.gain);
 
-    // Мягкое фоновое дыхание воздуха / свечи
-    const noiseSource = audioCtx.createBufferSource();
-    noiseSource.buffer = createWarmNoiseBuffer(audioCtx);
-    noiseSource.loop = true;
+    flameSource.connect(highpass);
+    highpass.connect(lowpass);
+    lowpass.connect(flameGain);
+    flameGain.connect(masterGain);
 
-    const noiseFilter = audioCtx.createBiquadFilter();
-    noiseFilter.type = 'bandpass';
-    noiseFilter.frequency.value = 340;
-    noiseFilter.Q.value = 0.9;
-
-    const noiseGain = audioCtx.createGain();
-    noiseGain.gain.value = 0.18;
-
-    noiseSource.connect(noiseFilter);
-    noiseFilter.connect(noiseGain);
-    noiseGain.connect(lowpass);
-    noiseSource.start();
+    flameSource.start();
+    breathLfo.start();
   }
 
   function toggleAmbientSound() {
@@ -1221,18 +1219,18 @@
 
     if (!isSoundOn) {
       if (!audioCtx) {
-        initRelaxAudio();
+        initCandleAudio();
       }
       if (audioCtx.state === 'suspended') {
         audioCtx.resume();
       }
       masterGain.gain.cancelScheduledValues(audioCtx.currentTime);
-      masterGain.gain.setTargetAtTime(0.85, audioCtx.currentTime, 0.25);
+      masterGain.gain.setTargetAtTime(0.9, audioCtx.currentTime, 0.25);
 
       isSoundOn = true;
       btn.classList.add('active');
       icon.textContent = '🔊';
-      label.textContent = 'Тихий свет';
+      label.textContent = 'Свеча';
     } else {
       if (audioCtx && masterGain) {
         masterGain.gain.cancelScheduledValues(audioCtx.currentTime);
