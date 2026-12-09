@@ -501,6 +501,15 @@
       line-height: 1.5;
     }
 
+    .sync-badge {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
     .bottom-nav {
       position: fixed;
       bottom: 0;
@@ -707,6 +716,7 @@
   <section class="screen" id="screen-memory">
     <h2 class="section-title">Моя память</h2>
     <p class="section-sub">Ваши зажжённые свечи и сохранённые даты</p>
+    <div class="sync-badge" id="syncStatus">☁️ Синхронизация с аккаунтом Telegram...</div>
     <div class="memory-list" id="memoryList"></div>
   </section>
 
@@ -755,6 +765,7 @@
 
 <script>
   const BOT_URL = 'https://t.me/svet_pamyati_bot';
+  const STORAGE_KEY = 'svet_candles_v1';
   const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
   if (tg) {
     tg.ready();
@@ -773,10 +784,65 @@
 
   let selectedPurpose = 'Светлая память';
   let selectedTier = { tier: 'free', hours: 3, stars: 0, title: 'Тихий огонёк · 3 часа' };
-  let candles = JSON.parse(localStorage.getItem('svet_candles') || '[]');
+  let candles = JSON.parse(localStorage.getItem(STORAGE_KEY) || localStorage.getItem('svet_candles') || '[]');
   let currentCandle = null;
   let currentPostcardDataUrl = null;
   let timerInterval = null;
+
+  function mergeCandles(listA, listB) {
+    const map = new Map();
+    [...listA, ...listB].forEach(item => {
+      if (item && item.id) {
+        map.set(item.id, item);
+      }
+    });
+    return Array.from(map.values())
+      .sort((a, b) => (b.createdAt || b.id) - (a.createdAt || a.id))
+      .slice(0, 25);
+  }
+
+  function saveCandlesEverywhere(list) {
+    candles = list;
+    const raw = JSON.stringify(candles);
+    localStorage.setItem(STORAGE_KEY, raw);
+
+    if (tg && tg.CloudStorage) {
+      tg.CloudStorage.setItem(STORAGE_KEY, raw, (err) => {
+        const statusEl = document.getElementById('syncStatus');
+        if (statusEl) {
+          statusEl.textContent = err
+            ? '⚠️ Локальное сохранение (облако Telegram недоступно)'
+            : '☁️ Синхронизировано с аккаунтом Telegram';
+        }
+      });
+    }
+  }
+
+  function syncFromTelegramCloud() {
+    const statusEl = document.getElementById('syncStatus');
+    if (!tg || !tg.CloudStorage) {
+      if (statusEl) statusEl.textContent = '💾 Локальный режим браузера';
+      return;
+    }
+
+    tg.CloudStorage.getItem(STORAGE_KEY, (err, cloudRaw) => {
+      if (err) {
+        if (statusEl) statusEl.textContent = '⚠️ Ошибка чтения облака Telegram';
+        return;
+      }
+      let cloudCandles = [];
+      try {
+        cloudCandles = cloudRaw ? JSON.parse(cloudRaw) : [];
+      } catch (e) {
+        cloudCandles = [];
+      }
+
+      const merged = mergeCandles(candles, cloudCandles);
+      saveCandlesEverywhere(merged);
+      renderMemoryList();
+      if (statusEl) statusEl.textContent = '☁️ Синхронизировано между телефоном и ПК';
+    });
+  }
 
   const communitySparks = [
     { x: 16, y: 24, text: 'Мария · Светлая память о маме' },
@@ -926,7 +992,10 @@
     const navEl = document.getElementById('nav-' + name);
     if (navEl) navEl.classList.add('active');
 
-    if (name === 'memory') renderMemoryList();
+    if (name === 'memory') {
+      syncFromTelegramCloud();
+      renderMemoryList();
+    }
     haptic('light');
   }
 
@@ -990,8 +1059,8 @@
       expiresAt: Date.now() + selectedTier.hours * 3600 * 1000
     };
 
-    candles.unshift(candle);
-    localStorage.setItem('svet_candles', JSON.stringify(candles));
+    const updated = mergeCandles([candle], candles);
+    saveCandlesEverywhere(updated);
 
     const countEl = document.getElementById('onlineCount');
     countEl.textContent = Number(countEl.textContent) + 1;
@@ -1183,6 +1252,7 @@
   initFlameAnimation('flameCanvas', 1);
   initFlameAnimation('activeFlameCanvas', 0.85);
   renderCommunitySparks();
+  syncFromTelegramCloud();
 </script>
 </body>
 </html>
