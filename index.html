@@ -583,6 +583,7 @@
       font-size: 11.5px;
       color: var(--text-muted);
       margin-top: 8px;
+      line-height: 1.4;
     }
   </style>
 </head>
@@ -734,18 +735,20 @@
 <div class="modal-backdrop" id="postcardModal">
   <div class="modal-card">
     <h3>Памятная открытка</h3>
-    <p>Сохраните картинку на устройство или отправьте близкому человеку</p>
+    <p>Поделитесь ссылкой с открыткой или откройте страницу приложения во внешнем браузере</p>
     <img id="postcardImg" class="postcard-preview" alt="Памятная открытка" />
     <div class="actions-stack">
-      <button class="btn-primary" id="saveCardBtn" onclick="saveOrSharePostcard()">Сохранить / Отправить картинку</button>
-      <button class="btn-secondary" onclick="openImageInNewTab()">Открыть в браузере</button>
+      <button class="btn-primary" id="saveCardBtn" onclick="saveOrSharePostcard()">Поделиться в Telegram</button>
+      <button class="btn-secondary" onclick="openAppInBrowser()">Открыть сайт в браузере</button>
       <button class="btn-secondary" onclick="closeModal('postcardModal')">Закрыть</button>
     </div>
-    <div class="save-hint">В Telegram также можно зажать открытку пальцем и выбрать «Сохранить изображение».</div>
+    <div class="save-hint" id="postcardStatus">Встроенный браузер Telegram на Android блокирует прямую выгрузку локальных файлов.</div>
   </div>
 </div>
 
 <script>
+  const APP_URL = 'https://burazcoin.github.io/svet-pamyati/';
+  const BOT_URL = 'https://t.me/svet_pamyati_bot';
   const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
   if (tg) {
     tg.ready();
@@ -766,7 +769,6 @@
   let selectedTier = { tier: 'free', hours: 3, stars: 0, title: 'Тихий огонёк · 3 часа' };
   let candles = JSON.parse(localStorage.getItem('svet_candles') || '[]');
   let currentCandle = null;
-  let currentPostcardDataUrl = null;
   let timerInterval = null;
 
   const communitySparks = [
@@ -1114,44 +1116,25 @@
     ctx.font = '400 20px Inter, sans-serif';
     ctx.fillText(`Свет Памяти · ${dateStr}`, 360, 875);
 
-    const dataUrl = c.toDataURL('image/png');
-    currentPostcardDataUrl = dataUrl;
-    document.getElementById('postcardImg').src = dataUrl;
+    document.getElementById('postcardImg').src = c.toDataURL('image/png');
+    document.getElementById('postcardStatus').textContent = 'Нажмите «Поделиться в Telegram» или откройте сайт во внешнем браузере.';
     document.getElementById('postcardModal').classList.add('open');
   }
 
-  async function saveOrSharePostcard() {
-    if (!currentPostcardDataUrl) return;
-    haptic('light');
-    try {
-      const res = await fetch(currentPostcardDataUrl);
-      const blob = await res.blob();
-      const file = new File([blob], 'svet-pamyati.png', { type: 'image/png' });
-
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({
-          files: [file],
-          title: 'Свет Памяти'
-        });
-        return;
-      }
-    } catch (e) {}
-
-    openImageInNewTab();
+  function saveOrSharePostcard() {
+    if (!currentCandle) return;
+    shareCandleText();
+    document.getElementById('postcardStatus').textContent = 'Открыто окно выбора чата в Telegram для отправки открытки.';
   }
 
-  function openImageInNewTab() {
-    if (!currentPostcardDataUrl) return;
-    fetch(currentPostcardDataUrl)
-      .then(r => r.blob())
-      .then(blob => {
-        const url = URL.createObjectURL(blob);
-        if (tg && tg.openLink) {
-          tg.openLink(url);
-        } else {
-          window.open(url, '_blank');
-        }
-      });
+  function openAppInBrowser() {
+    haptic('light');
+    if (tg && tg.openLink) {
+      tg.openLink(APP_URL);
+      document.getElementById('postcardStatus').textContent = `Запрошен переход на ${APP_URL}`;
+    } else {
+      window.open(APP_URL, '_blank');
+    }
   }
 
   function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
@@ -1173,14 +1156,13 @@
   function shareCandleText() {
     if (!currentCandle) return;
     haptic('light');
-    const text = `🕯 Зажжена свеча: ${currentCandle.purpose}\nДля: ${currentCandle.name}\n«${currentCandle.note}»\n\nЗажечь свою свечу в тишине: https://t.me/svet_pamyati_bot`;
+    const text = `🕯 Зажжена свеча: ${currentCandle.purpose}\nДля: ${currentCandle.name}\n«${currentCandle.note}»\n\nЗажечь свою свечу в тишине: ${BOT_URL}`;
     if (tg && tg.openTelegramLink) {
-      tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent('https://t.me/svet_pamyati_bot')}&text=${encodeURIComponent(text)}`);
+      tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(BOT_URL)}&text=${encodeURIComponent(text)}`);
     } else if (navigator.share) {
       navigator.share({ text });
     } else {
       navigator.clipboard.writeText(text);
-      alert('Текст скопирован — можно вставить в любой чат');
     }
   }
 
