@@ -402,6 +402,17 @@
       margin-left: 10px;
     }
 
+    .custom-stars-box {
+      display: none;
+      text-align: left;
+      margin-bottom: 14px;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .custom-stars-box.visible {
+      display: block;
+    }
+
     .active-candle-box {
       text-align: center;
       flex: 1;
@@ -737,6 +748,14 @@
         <div class="tier-price">Бесплатно</div>
       </div>
 
+      <div class="tier-card" data-tier="halfday" data-hours="12" data-stars="custom">
+        <div class="tier-info">
+          <h4>Полдня памяти · 12 часов</h4>
+          <p>Своя сумма от 1 ⭐ (например, 3 ⭐)</p>
+        </div>
+        <div class="tier-price">от 1 ⭐</div>
+      </div>
+
       <div class="tier-card" data-tier="day" data-hours="24" data-stars="50">
         <div class="tier-info">
           <h4>Сутки памяти · 24 часа</h4>
@@ -812,6 +831,22 @@
     <div style="font-size: 34px; margin-bottom: 8px;">🕯</div>
     <h3 id="modalTierTitle">Неделя света</h3>
     <p id="modalTierDesc">Этот огонёк будет тихо гореть выбранное время в знак вашей памяти и тепла, а также станет поддержкой развития проекта.</p>
+
+    <div class="custom-stars-box" id="customStarsBox">
+      <label class="label" for="customStarsInput">Количество звёзд (от 1)</label>
+      <input
+        class="text-input"
+        id="customStarsInput"
+        type="number"
+        inputmode="numeric"
+        min="1"
+        max="100000"
+        step="1"
+        value="3"
+        oninput="updateCustomStarsButton()"
+      />
+    </div>
+
     <div class="actions-stack">
       <button class="btn-primary" id="confirmStarsBtn" onclick="confirmStarsPayment()">Зажечь свечу за 120 ⭐</button>
       <button class="btn-secondary" onclick="closeModal('starsModal')">Отмена</button>
@@ -861,7 +896,7 @@
   }
 
   let selectedPurpose = 'Светлая память';
-  let selectedTier = { tier: 'free', hours: 3, stars: 0, title: 'Тихий огонёк · 3 часа' };
+  let selectedTier = { tier: 'free', hours: 3, stars: 0, isCustom: false, title: 'Тихий огонёк · 3 часа' };
   let candles = JSON.parse(localStorage.getItem(STORAGE_KEY) || localStorage.getItem('svet_candles') || '[]');
   let currentCandle = null;
   let timerInterval = null;
@@ -1170,52 +1205,109 @@
     card.onclick = () => {
       document.querySelectorAll('#tiersList .tier-card').forEach(c => c.classList.remove('selected'));
       card.classList.add('selected');
-      const stars = Number(card.dataset.stars);
+      const rawStars = card.dataset.stars;
+      const isCustom = rawStars === 'custom';
+      const stars = isCustom ? 3 : Number(rawStars);
+
       selectedTier = {
         tier: card.dataset.tier,
         hours: Number(card.dataset.hours),
         stars,
+        isCustom,
         title: card.querySelector('h4').textContent
       };
       const btn = document.getElementById('igniteBtn');
-      btn.textContent = stars === 0
-        ? 'Зажечь свечу бесплатно'
-        : `Зажечь свечу за ${stars} ⭐`;
+      if (stars === 0 && !isCustom) {
+        btn.textContent = 'Зажечь свечу бесплатно';
+      } else if (isCustom) {
+        btn.textContent = 'Указать звёзды (от 1 ⭐)';
+      } else {
+        btn.textContent = `Зажечь свечу за ${stars} ⭐`;
+      }
       haptic('light');
     };
   });
 
+  function getCustomStarsValue() {
+    const input = document.getElementById('customStarsInput');
+    const val = Number(input ? input.value : 3);
+    if (!Number.isInteger(val) || val < 1 || val > 100000) {
+      return null;
+    }
+    return val;
+  }
+
+  function updateCustomStarsButton() {
+    if (!selectedTier.isCustom) return;
+    const val = getCustomStarsValue();
+    const btn = document.getElementById('confirmStarsBtn');
+    const hint = document.getElementById('starsStatusHint');
+    if (val === null) {
+      btn.textContent = 'Зажечь свечу';
+      hint.textContent = 'Введите целое число звёзд от 1 до 100000 (например, 3).';
+    } else {
+      btn.textContent = `Зажечь свечу за ${val} ⭐`;
+      hint.textContent = 'Оплата проходит в Telegram Stars (XTR) через защищённый счёт бота.';
+    }
+  }
+
   function handleIgniteClick() {
     haptic('medium');
-    if (selectedTier.stars === 0) {
+    if (selectedTier.stars === 0 && !selectedTier.isCustom) {
       createAndOpenCandle(false);
     } else {
       document.getElementById('modalTierTitle').textContent = selectedTier.title;
+      const customBox = document.getElementById('customStarsBox');
       const btn = document.getElementById('confirmStarsBtn');
       btn.disabled = false;
-      btn.textContent = `Зажечь свечу за ${selectedTier.stars} ⭐`;
-      document.getElementById('starsStatusHint').textContent = 'Оплата проходит в Telegram Stars (XTR) через защищённый счёт бота.';
+
+      if (selectedTier.isCustom) {
+        customBox.classList.add('visible');
+        const input = document.getElementById('customStarsInput');
+        if (!input.value) input.value = '3';
+        updateCustomStarsButton();
+      } else {
+        customBox.classList.remove('visible');
+        btn.textContent = `Зажечь свечу за ${selectedTier.stars} ⭐`;
+        document.getElementById('starsStatusHint').textContent = 'Оплата проходит в Telegram Stars (XTR) через защищённый счёт бота.';
+      }
+
       document.getElementById('starsModal').classList.add('open');
     }
   }
 
   async function confirmStarsPayment() {
     if (isPayingStars) return;
-    isPayingStars = true;
     haptic('heavy');
 
     const btn = document.getElementById('confirmStarsBtn');
     const hint = document.getElementById('starsStatusHint');
-    const originalBtnText = `Зажечь свечу за ${selectedTier.stars} ⭐`;
+
+    let payableStars = selectedTier.stars;
+    if (selectedTier.isCustom) {
+      const customVal = getCustomStarsValue();
+      if (customVal === null) {
+        hint.textContent = 'Укажите корректное число звёзд от 1 (например, 3).';
+        return;
+      }
+      payableStars = customVal;
+    }
+
+    isPayingStars = true;
+    const originalBtnText = `Зажечь свечу за ${payableStars} ⭐`;
     btn.disabled = true;
     btn.textContent = 'Открываем счёт...';
     hint.textContent = 'Подготавливаем оплату через Telegram Stars...';
 
     try {
+      const requestBody = selectedTier.isCustom
+        ? { tier: selectedTier.tier, stars: payableStars }
+        : { tier: selectedTier.tier };
+
       const resp = await fetch(`${WORKER_URL}/create-invoice`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tier: selectedTier.tier })
+        body: JSON.stringify(requestBody)
       });
       const data = await resp.json();
 
