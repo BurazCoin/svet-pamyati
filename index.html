@@ -809,13 +809,14 @@
 
 <div class="modal-backdrop" id="starsModal">
   <div class="modal-card">
-    <div style="font-size: 34px; margin-bottom: 8px;">⭐</div>
+    <div style="font-size: 34px; margin-bottom: 8px;">🕯</div>
     <h3 id="modalTierTitle">Неделя света</h3>
-    <p id="modalTierDesc">Сейчас доступен предпросмотр формата без списания звёзд — оплата через Telegram Stars подключается отдельно.</p>
+    <p id="modalTierDesc">Этот огонёк будет тихо гореть выбранное время в знак вашей памяти и тепла, а также станет поддержкой развития проекта.</p>
     <div class="actions-stack">
-      <button class="btn-primary" id="confirmStarsBtn" onclick="confirmStarsPayment()">Активировать формат (120 ⭐)</button>
+      <button class="btn-primary" id="confirmStarsBtn" onclick="confirmStarsPayment()">Зажечь свечу за 120 ⭐</button>
       <button class="btn-secondary" onclick="closeModal('starsModal')">Отмена</button>
     </div>
+    <div class="save-hint">Оплата через Telegram Stars готовится к запуску — сейчас формат зажигается в тестовом режиме.</div>
   </div>
 </div>
 
@@ -841,7 +842,6 @@
 <script>
   const BOT_URL = 'https://t.me/svet_pamyati_bot';
   const STORAGE_KEY = 'svet_candles_v1';
-  const BASE_ONLINE_CANDLES = 148;
   const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
   if (tg) {
     tg.ready();
@@ -863,12 +863,37 @@
   let candles = JSON.parse(localStorage.getItem(STORAGE_KEY) || localStorage.getItem('svet_candles') || '[]');
   let currentCandle = null;
   let timerInterval = null;
+  let counterDrift = 0;
+
+  function getAmbientBaseCount() {
+    const now = new Date();
+    const hour = now.getHours();
+    const daySeed = (now.getDate() * 7 + now.getMonth() * 13) % 15;
+    let timeWave = 142;
+    if (hour >= 18 || hour <= 1) {
+      timeWave = 158;
+    } else if (hour >= 2 && hour <= 6) {
+      timeWave = 118;
+    } else if (hour >= 11 && hour <= 17) {
+      timeWave = 146;
+    }
+    return timeWave + daySeed + counterDrift;
+  }
 
   function updateOnlineCounter() {
     const countEl = document.getElementById('onlineCount');
     if (!countEl) return;
     const activePersonal = candles.filter(c => c.expiresAt > Date.now()).length;
-    countEl.textContent = BASE_ONLINE_CANDLES + activePersonal;
+    countEl.textContent = Math.max(96, getAmbientBaseCount() + activePersonal);
+  }
+
+  function startAmbientCounterPulse() {
+    updateOnlineCounter();
+    setInterval(() => {
+      const step = Math.random() < 0.35 ? -1 : (Math.random() < 0.7 ? 1 : 0);
+      counterDrift = Math.max(-8, Math.min(12, counterDrift + step));
+      updateOnlineCounter();
+    }, 28000);
   }
 
   function mergeCandles(listA, listB) {
@@ -1114,7 +1139,7 @@
       const btn = document.getElementById('igniteBtn');
       btn.textContent = stars === 0
         ? 'Зажечь свечу бесплатно'
-        : `Зажечь за ${stars} ⭐`;
+        : `Зажечь свечу за ${stars} ⭐`;
       haptic('light');
     };
   });
@@ -1125,7 +1150,7 @@
       createAndOpenCandle(false);
     } else {
       document.getElementById('modalTierTitle').textContent = selectedTier.title;
-      document.getElementById('confirmStarsBtn').textContent = `Активировать формат (${selectedTier.stars} ⭐)`;
+      document.getElementById('confirmStarsBtn').textContent = `Зажечь свечу за ${selectedTier.stars} ⭐`;
       document.getElementById('starsModal').classList.add('open');
     }
   }
@@ -1358,7 +1383,7 @@
     document.getElementById(id).classList.remove('open');
   }
 
-  updateOnlineCounter();
+  startAmbientCounterPulse();
   initFlameAnimation('flameCanvas', 1);
   initFlameAnimation('activeFlameCanvas', 0.85);
   renderCommunitySparks();
