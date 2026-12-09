@@ -233,6 +233,9 @@
       cursor: pointer;
       box-shadow: 0 8px 24px rgba(230, 138, 46, 0.28);
       transition: transform 0.15s ease, box-shadow 0.2s ease;
+      text-decoration: none;
+      display: block;
+      text-align: center;
     }
 
     .btn-primary:active {
@@ -250,6 +253,9 @@
       font-size: 14px;
       cursor: pointer;
       transition: background 0.2s ease;
+      text-decoration: none;
+      display: block;
+      text-align: center;
     }
 
     .btn-secondary:hover {
@@ -724,9 +730,9 @@
   <div class="modal-card">
     <div style="font-size: 34px; margin-bottom: 8px;">⭐</div>
     <h3 id="modalTierTitle">Неделя света</h3>
-    <p id="modalTierDesc">Для приёма Telegram Stars требуется подключённый скрипт бота (`sendInvoice` с валютой XTR). Пока бот не подключён, вы можете активировать формат вручную.</p>
+    <p id="modalTierDesc">Оплата в Telegram Stars подключается через бота с валютой XTR. Вы можете зажечь свечу в этом формате сейчас.</p>
     <div class="actions-stack">
-      <button class="btn-primary" id="confirmStarsBtn" onclick="confirmStarsPayment()">Активировать формат (120 ⭐)</button>
+      <button class="btn-primary" id="confirmStarsBtn" onclick="confirmStarsPayment()">Зажечь за 120 ⭐</button>
       <button class="btn-secondary" onclick="closeModal('starsModal')">Отмена</button>
     </div>
   </div>
@@ -735,13 +741,15 @@
 <div class="modal-backdrop" id="postcardModal">
   <div class="modal-card">
     <h3>Памятная открытка</h3>
-    <p>Откройте карточку в чате Telegram или перешлите её близкому человеку</p>
+    <p>Сохраните картинку или перешлите её близкому человеку</p>
     <img id="postcardImg" class="postcard-preview" alt="Памятная открытка" />
     <div class="actions-stack">
-      <button class="btn-primary" id="saveCardBtn" onclick="shareCandleText()">Переслать открытку в Telegram</button>
+      <a id="downloadCardLink" download="svet-pamyati.png" class="btn-primary">Скачать PNG</a>
+      <button class="btn-secondary" onclick="sharePostcardFile()">Поделиться файлом</button>
+      <button class="btn-secondary" onclick="shareCandleText()">Переслать текст в Telegram</button>
       <button class="btn-secondary" onclick="closeModal('postcardModal')">Закрыть</button>
     </div>
-    <div class="save-hint" id="postcardStatus">Прямое скачивание файлов из WebView Telegram на Android ограничено клиентом.</div>
+    <div class="save-hint" id="postcardStatus">В Telegram можно также зажать открытку или нажать «Переслать текст в Telegram».</div>
   </div>
 </div>
 
@@ -767,6 +775,7 @@
   let selectedTier = { tier: 'free', hours: 3, stars: 0, title: 'Тихий огонёк · 3 часа' };
   let candles = JSON.parse(localStorage.getItem('svet_candles') || '[]');
   let currentCandle = null;
+  let currentPostcardDataUrl = null;
   let timerInterval = null;
 
   const communitySparks = [
@@ -955,7 +964,7 @@
       createAndOpenCandle(false);
     } else {
       document.getElementById('modalTierTitle').textContent = selectedTier.title;
-      document.getElementById('confirmStarsBtn').textContent = `Активировать формат (${selectedTier.stars} ⭐)`;
+      document.getElementById('confirmStarsBtn').textContent = `Зажечь за ${selectedTier.stars} ⭐`;
       document.getElementById('starsModal').classList.add('open');
     }
   }
@@ -1114,9 +1123,28 @@
     ctx.font = '400 20px Inter, sans-serif';
     ctx.fillText(`Свет Памяти · ${dateStr}`, 360, 875);
 
-    document.getElementById('postcardImg').src = c.toDataURL('image/png');
-    document.getElementById('postcardStatus').textContent = 'Нажмите «Переслать открытку в Telegram», чтобы отправить карточку в чат.';
+    const dataUrl = c.toDataURL('image/png');
+    currentPostcardDataUrl = dataUrl;
+    document.getElementById('postcardImg').src = dataUrl;
+    document.getElementById('downloadCardLink').href = dataUrl;
+    document.getElementById('postcardStatus').textContent = 'На веб-сайте работает «Скачать PNG». В Telegram можно зажать картинку или нажать «Переслать текст в Telegram».';
     document.getElementById('postcardModal').classList.add('open');
+  }
+
+  async function sharePostcardFile() {
+    if (!currentPostcardDataUrl) return;
+    haptic('light');
+    try {
+      const res = await fetch(currentPostcardDataUrl);
+      const blob = await res.blob();
+      const file = new File([blob], 'svet-pamyati.png', { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: 'Свет Памяти' });
+        document.getElementById('postcardStatus').textContent = 'Открыто системное меню отправки файла.';
+        return;
+      }
+    } catch (e) {}
+    document.getElementById('postcardStatus').textContent = 'Отправка файла через меню устройства недоступна в этом окне — используйте пересылку в Telegram.';
   }
 
   function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
