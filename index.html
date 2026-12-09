@@ -1129,7 +1129,7 @@
     });
   }
 
-  // Звук горящей свечи без синтетических нот: тёплое дыхание пламени + редкое тихое потрескивание воска
+  // Тихий звук свечи: приглушённое дыхание пламени и редкое мягкое потрескивание воска
   let audioCtx = null;
   let isSoundOn = false;
   let masterGain = null;
@@ -1140,7 +1140,6 @@
     const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
     const data = buffer.getChannelData(0);
 
-    // Розовый/коричневый тёплый шум для мягкого дыхания пламени
     let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0;
     for (let i = 0; i < length; i++) {
       const white = Math.random() * 2 - 1;
@@ -1150,15 +1149,14 @@
       b3 = 0.86650 * b3 + white * 0.3104856;
       b4 = 0.55000 * b4 + white * 0.5329522;
       b5 = -0.7616 * b5 - white * 0.0168980;
-      const pink = (b0 + b1 + b2 + b3 + b4 + b5 + white * 0.5362) * 0.025;
+      const pink = (b0 + b1 + b2 + b3 + b4 + b5 + white * 0.5362) * 0.007;
 
-      // Очень редкие и мягкие микро-импульсы воска без резких щелчков
       let waxPop = 0;
-      if (Math.random() < 0.00018) {
-        const popLen = Math.min(length - i, Math.floor(ctx.sampleRate * 0.012));
+      if (Math.random() < 0.00014) {
+        const popLen = Math.min(length - i, Math.floor(ctx.sampleRate * 0.01));
         for (let k = 0; k < popLen; k++) {
           const env = Math.sin((k / popLen) * Math.PI);
-          data[i + k] += (Math.random() * 2 - 1) * env * env * 0.09;
+          data[i + k] += (Math.random() * 2 - 1) * env * env * 0.05;
         }
       }
 
@@ -1178,27 +1176,25 @@
     flameSource.buffer = createCandleFlameBuffer(audioCtx);
     flameSource.loop = true;
 
-    // Срезаем высокие «шипящие» частоты и слишком гулкий низ, оставляя тепло пламени
     const highpass = audioCtx.createBiquadFilter();
     highpass.type = 'highpass';
-    highpass.frequency.value = 180;
+    highpass.frequency.value = 190;
     highpass.Q.value = 0.6;
 
     const lowpass = audioCtx.createBiquadFilter();
     lowpass.type = 'lowpass';
-    lowpass.frequency.value = 880;
+    lowpass.frequency.value = 640;
     lowpass.Q.value = 0.8;
 
-    // Лёгкое живое колебание интенсивности пламени
     const flameGain = audioCtx.createGain();
-    flameGain.gain.value = 0.55;
+    flameGain.gain.value = 0.22;
 
     const breathLfo = audioCtx.createOscillator();
     breathLfo.type = 'sine';
-    breathLfo.frequency.value = 0.14;
+    breathLfo.frequency.value = 0.12;
 
     const breathDepth = audioCtx.createGain();
-    breathDepth.gain.value = 0.14;
+    breathDepth.gain.value = 0.05;
 
     breathLfo.connect(breathDepth);
     breathDepth.connect(flameGain.gain);
@@ -1225,7 +1221,7 @@
         audioCtx.resume();
       }
       masterGain.gain.cancelScheduledValues(audioCtx.currentTime);
-      masterGain.gain.setTargetAtTime(0.9, audioCtx.currentTime, 0.25);
+      masterGain.gain.setTargetAtTime(0.65, audioCtx.currentTime, 0.25);
 
       isSoundOn = true;
       btn.classList.add('active');
