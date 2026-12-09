@@ -1133,6 +1133,87 @@
   let isSoundOn = false;
   let masterGain = null;
 
+  function createWarmNoiseBuffer(ctx) {
+    const bufferSize = ctx.sampleRate * 3;
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const output = buffer.getChannelData(0);
+    let b0 = 0, b1 = 0, b2 = 0;
+
+    for (let i = 0; i < bufferSize; i++) {
+      const white = Math.random() * 2 - 1;
+      b0 = 0.99765 * b0 + white * 0.0990460;
+      b1 = 0.96300 * b1 + white * 0.2965164;
+      b2 = 0.57000 * b2 + white * 1.0526913;
+      output[i] = (b0 + b1 + b2 + white * 0.1848) * 0.04;
+    }
+    return buffer;
+  }
+
+  function initRelaxAudio() {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    const lowpass = audioCtx.createBiquadFilter();
+    lowpass.type = 'lowpass';
+    lowpass.frequency.value = 520;
+    lowpass.Q.value = 0.7;
+
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = 0.0001;
+
+    lowpass.connect(masterGain);
+    masterGain.connect(audioCtx.destination);
+
+    // Открытый тёплый созвучный строй (D3, A3, E4)
+    const notes = [
+      { freq: 146.83, gain: 0.045 },
+      { freq: 220.00, gain: 0.032 },
+      { freq: 329.63, gain: 0.018 }
+    ];
+
+    notes.forEach(({ freq, gain }, idx) => {
+      const osc = audioCtx.createOscillator();
+      const voiceGain = audioCtx.createGain();
+      const lfo = audioCtx.createOscillator();
+      const lfoGain = audioCtx.createGain();
+
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      voiceGain.gain.value = gain;
+
+      // Медленное дыхание громкости каждого голоса
+      lfo.type = 'sine';
+      lfo.frequency.value = 0.08 + idx * 0.025;
+      lfoGain.gain.value = gain * 0.35;
+
+      lfo.connect(lfoGain);
+      lfoGain.connect(voiceGain.gain);
+
+      osc.connect(voiceGain);
+      voiceGain.connect(lowpass);
+
+      osc.start();
+      lfo.start();
+    });
+
+    // Мягкое фоновое дыхание воздуха / свечи
+    const noiseSource = audioCtx.createBufferSource();
+    noiseSource.buffer = createWarmNoiseBuffer(audioCtx);
+    noiseSource.loop = true;
+
+    const noiseFilter = audioCtx.createBiquadFilter();
+    noiseFilter.type = 'bandpass';
+    noiseFilter.frequency.value = 340;
+    noiseFilter.Q.value = 0.9;
+
+    const noiseGain = audioCtx.createGain();
+    noiseGain.gain.value = 0.18;
+
+    noiseSource.connect(noiseFilter);
+    noiseFilter.connect(noiseGain);
+    noiseGain.connect(lowpass);
+    noiseSource.start();
+  }
+
   function toggleAmbientSound() {
     const btn = document.getElementById('soundToggle');
     const icon = document.getElementById('soundIcon');
@@ -1140,26 +1221,28 @@
 
     if (!isSoundOn) {
       if (!audioCtx) {
-        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        masterGain = audioCtx.createGain();
-        masterGain.gain.value = 0.06;
-        masterGain.connect(audioCtx.destination);
-
-        [174.61, 261.63, 329.63].forEach(freq => {
-          const osc = audioCtx.createOscillator();
-          osc.type = 'sine';
-          osc.frequency.value = freq;
-          osc.connect(masterGain);
-          osc.start();
-        });
+        initRelaxAudio();
       }
-      if (audioCtx.state === 'suspended') audioCtx.resume();
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      masterGain.gain.cancelScheduledValues(audioCtx.currentTime);
+      masterGain.gain.setTargetAtTime(0.85, audioCtx.currentTime, 0.25);
+
       isSoundOn = true;
       btn.classList.add('active');
       icon.textContent = '🔊';
       label.textContent = 'Тихий свет';
     } else {
-      if (audioCtx) audioCtx.suspend();
+      if (audioCtx && masterGain) {
+        masterGain.gain.cancelScheduledValues(audioCtx.currentTime);
+        masterGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.18);
+        setTimeout(() => {
+          if (!isSoundOn && audioCtx && audioCtx.state === 'running') {
+            audioCtx.suspend();
+          }
+        }, 550);
+      }
       isSoundOn = false;
       btn.classList.remove('active');
       icon.textContent = '🔇';
