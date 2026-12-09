@@ -1408,7 +1408,7 @@
   function shareCandleText() {
     if (!currentCandle) return;
     haptic('light');
-    const text = `🕯 Зажжена свеча: ${currentCandle.purpose}\nДля: ${currentCandle.name}\n«${currentCandle.note}»\n\nЗажечь свою свечу в тишине: ${BOT_URL}`;
+    const text = `🕯 Зажёг свечу в тишине — ${currentCandle.purpose}\nДля: ${currentCandle.name}\n«${currentCandle.note}»\n\nЗажечь свою свечу: ${BOT_URL}`;
     if (tg && tg.openTelegramLink) {
       tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(BOT_URL)}&text=${encodeURIComponent(text)}`);
     } else if (navigator.share) {
