@@ -816,7 +816,7 @@
       <button class="btn-primary" id="confirmStarsBtn" onclick="confirmStarsPayment()">Зажечь свечу за 120 ⭐</button>
       <button class="btn-secondary" onclick="closeModal('starsModal')">Отмена</button>
     </div>
-    <div class="save-hint">Оплата через Telegram Stars готовится к запуску — сейчас формат зажигается в тестовом режиме.</div>
+    <div class="save-hint" id="starsStatusHint">Оплата проходит в Telegram Stars (XTR) через защищённый счёт бота.</div>
   </div>
 </div>
 
@@ -841,6 +841,7 @@
 
 <script>
   const BOT_URL = 'https://t.me/svet_pamyati_bot';
+  const WORKER_URL = 'https://svet-pamyati-stars.dwmakci.workers.dev';
   const STORAGE_KEY = 'svet_candles_v1';
   const MAX_STORED_CANDLES = 100;
   const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
@@ -865,6 +866,7 @@
   let currentCandle = null;
   let timerInterval = null;
   let counterDrift = 0;
+  let isPayingStars = false;
 
   function getAmbientBaseCount() {
     const now = new Date();
@@ -1189,15 +1191,66 @@
       createAndOpenCandle(false);
     } else {
       document.getElementById('modalTierTitle').textContent = selectedTier.title;
-      document.getElementById('confirmStarsBtn').textContent = `Зажечь свечу за ${selectedTier.stars} ⭐`;
+      const btn = document.getElementById('confirmStarsBtn');
+      btn.disabled = false;
+      btn.textContent = `Зажечь свечу за ${selectedTier.stars} ⭐`;
+      document.getElementById('starsStatusHint').textContent = 'Оплата проходит в Telegram Stars (XTR) через защищённый счёт бота.';
       document.getElementById('starsModal').classList.add('open');
     }
   }
 
-  function confirmStarsPayment() {
+  async function confirmStarsPayment() {
+    if (isPayingStars) return;
+    isPayingStars = true;
     haptic('heavy');
-    closeModal('starsModal');
-    createAndOpenCandle(true);
+
+    const btn = document.getElementById('confirmStarsBtn');
+    const hint = document.getElementById('starsStatusHint');
+    const originalBtnText = `Зажечь свечу за ${selectedTier.stars} ⭐`;
+    btn.disabled = true;
+    btn.textContent = 'Открываем счёт...';
+    hint.textContent = 'Подготавливаем оплату через Telegram Stars...';
+
+    try {
+      const resp = await fetch(`${WORKER_URL}/create-invoice`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tier: selectedTier.tier })
+      });
+      const data = await resp.json();
+
+      if (!resp.ok || !data.ok || !data.invoiceLink) {
+        throw new Error(data.error || 'Не удалось создать счёт на оплату');
+      }
+
+      if (tg && typeof tg.openInvoice === 'function') {
+        tg.openInvoice(data.invoiceLink, (status) => {
+          isPayingStars = false;
+          btn.disabled = false;
+          btn.textContent = originalBtnText;
+
+          if (status === 'paid') {
+            closeModal('starsModal');
+            createAndOpenCandle(true);
+          } else if (status === 'cancelled') {
+            hint.textContent = 'Оплата отменена — свеча не зажжена.';
+          } else {
+            hint.textContent = 'Оплата не завершена. Попробуйте ещё раз.';
+          }
+        });
+      } else {
+        window.open(data.invoiceLink, '_blank');
+        isPayingStars = false;
+        btn.disabled = false;
+        btn.textContent = originalBtnText;
+        hint.textContent = 'Счёт открыт. После оплаты в Telegram вернитесь в приложение.';
+      }
+    } catch (err) {
+      isPayingStars = false;
+      btn.disabled = false;
+      btn.textContent = originalBtnText;
+      hint.textContent = `Ошибка: ${err.message}`;
+    }
   }
 
   function resolvePurposeText() {
