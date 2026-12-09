@@ -842,6 +842,7 @@
 <script>
   const BOT_URL = 'https://t.me/svet_pamyati_bot';
   const STORAGE_KEY = 'svet_candles_v1';
+  const MAX_STORED_CANDLES = 100;
   const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
   if (tg) {
     tg.ready();
@@ -896,33 +897,64 @@
     }, 28000);
   }
 
+  function compactCandleForCloud(item) {
+    return {
+      id: item.id,
+      purpose: String(item.purpose || '').slice(0, 60),
+      name: String(item.name || '').slice(0, 60),
+      note: String(item.note || '').slice(0, 120),
+      hours: Number(item.hours) || 3,
+      isPremium: Boolean(item.isPremium),
+      createdAt: Number(item.createdAt) || Number(item.id) || Date.now(),
+      expiresAt: Number(item.expiresAt) || Date.now()
+    };
+  }
+
   function mergeCandles(listA, listB) {
     const map = new Map();
-    [...listA, ...listB].forEach(item => {
+    [...(listA || []), ...(listB || [])].forEach(rawItem => {
+      const item = compactCandleForCloud(rawItem || {});
       if (item && item.id) {
         map.set(item.id, item);
       }
     });
     return Array.from(map.values())
       .sort((a, b) => (b.createdAt || b.id) - (a.createdAt || a.id))
-      .slice(0, 25);
+      .slice(0, MAX_STORED_CANDLES);
+  }
+
+  function writeCloudWithFallback(list, index = 0) {
+    const statusEl = document.getElementById('syncStatus');
+    const sliceLimit = [MAX_STORED_CANDLES, 50, 25][index];
+
+    if (!sliceLimit) {
+      if (statusEl) statusEl.textContent = '⚠️ Облако TG переполнено или недоступно — сохранён локальный кэш';
+      return;
+    }
+
+    const payload = JSON.stringify(list.slice(0, sliceLimit));
+
+    tg.CloudStorage.setItem(STORAGE_KEY, payload, (err) => {
+      if (err) {
+        writeCloudWithFallback(list, index + 1);
+        return;
+      }
+      if (statusEl) {
+        statusEl.textContent = sliceLimit < list.length
+          ? `☁️ В облаке TG сохранено ${sliceLimit} свечей (остальные в локальном кэше)`
+          : '☁️ Синхронизировано с аккаунтом Telegram';
+      }
+    });
   }
 
   function saveCandlesEverywhere(list) {
-    candles = list;
+    candles = mergeCandles(list, []);
     updateOnlineCounter();
     const raw = JSON.stringify(candles);
     localStorage.setItem(STORAGE_KEY, raw);
 
     if (tg && tg.CloudStorage) {
-      tg.CloudStorage.setItem(STORAGE_KEY, raw, (err) => {
-        const statusEl = document.getElementById('syncStatus');
-        if (statusEl) {
-          statusEl.textContent = err
-            ? '⚠️ Локальное сохранение (облако Telegram недоступно)'
-            : '☁️ Синхронизировано с аккаунтом Telegram';
-        }
-      });
+      writeCloudWithFallback(candles, 0);
     }
   }
 
@@ -935,7 +967,7 @@
 
     tg.CloudStorage.getItem(STORAGE_KEY, (err, cloudRaw) => {
       if (err) {
-        if (statusEl) statusEl.textContent = '⚠️ Ошибка чтения облака Telegram';
+        if (statusEl) statusEl.textContent = '⚠️ Локальное сохранение — облако TG временно не отвечает';
         return;
       }
       let cloudCandles = [];
@@ -946,9 +978,16 @@
       }
 
       const merged = mergeCandles(candles, cloudCandles);
-      saveCandlesEverywhere(merged);
+      candles = merged;
+      updateOnlineCounter();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
       renderMemoryList();
-      if (statusEl) statusEl.textContent = '☁️ Синхронизировано между телефоном и ПК';
+
+      if (cloudCandles.length < merged.length || JSON.stringify(cloudCandles) !== JSON.stringify(merged.slice(0, 25))) {
+        writeCloudWithFallback(merged, 0);
+      } else if (statusEl) {
+        statusEl.textContent = '☁️ Синхронизировано между телефоном и ПК';
+      }
     });
   }
 
