@@ -1410,7 +1410,7 @@
     haptic('light');
     const text = `🕯 Зажёг свечу в тишине — ${currentCandle.purpose}\nДля: ${currentCandle.name}\n«${currentCandle.note}»\n\nЗажечь свою свечу: ${BOT_URL}`;
     if (tg && tg.openTelegramLink) {
-      tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(BOT_URL)}&text=${encodeURIComponent(text)}`);
+      tg.openTelegramLink(`https://t.me/share/url?text=${encodeURIComponent(text)}`);
     } else if (navigator.share) {
       navigator.share({ text });
     } else {
