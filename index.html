@@ -19,6 +19,8 @@
       --text-muted: #9a968e;
       --accent-gold: #f5c26b;
       --accent-amber: #e68a2e;
+      --danger-text: #e07a7a;
+      --danger-border: rgba(224, 122, 122, 0.28);
       --font-serif: 'Cormorant Garamond', Georgia, serif;
       --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     }
@@ -262,6 +264,24 @@
       background: var(--bg-card-hover);
     }
 
+    .btn-danger-ghost {
+      width: 100%;
+      padding: 11px 16px;
+      border-radius: 14px;
+      border: 1px solid var(--danger-border);
+      background: rgba(224, 122, 122, 0.06);
+      color: var(--danger-text);
+      font-weight: 500;
+      font-size: 13px;
+      cursor: pointer;
+      transition: background 0.2s ease;
+      text-align: center;
+    }
+
+    .btn-danger-ghost:active {
+      background: rgba(224, 122, 122, 0.14);
+    }
+
     .section-title {
       font-family: var(--font-serif);
       font-size: 25px;
@@ -482,22 +502,41 @@
       background: var(--bg-card);
       border: 1px solid var(--border-subtle);
       border-radius: 14px;
-      padding: 14px;
+      padding: 13px 14px;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 10px;
       cursor: pointer;
+    }
+
+    .memory-item-left {
+      min-width: 0;
+      flex: 1;
     }
 
     .memory-item-left h4 {
       font-size: 15px;
       font-weight: 500;
       margin-bottom: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .memory-item-left p {
       font-size: 12px;
       color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .memory-item-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
     }
 
     .status-tag {
@@ -505,7 +544,6 @@
       padding: 4px 10px;
       border-radius: 99px;
       white-space: nowrap;
-      margin-left: 8px;
     }
 
     .status-burning {
@@ -516,6 +554,26 @@
     .status-ended {
       background: rgba(255, 255, 255, 0.06);
       color: var(--text-muted);
+    }
+
+    .delete-icon-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 10px;
+      border: 1px solid var(--danger-border);
+      background: rgba(224, 122, 122, 0.08);
+      color: var(--danger-text);
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.12s ease;
+    }
+
+    .delete-icon-btn:active {
+      transform: scale(0.92);
+      background: rgba(224, 122, 122, 0.2);
     }
 
     .empty-state {
@@ -799,6 +857,7 @@
       <div class="actions-stack">
         <button class="btn-primary" id="postcardBtn" onclick="openPostcardModal()">Создать памятную открытку</button>
         <button class="btn-secondary" onclick="shareCandleText()">Отправить близкому в Telegram</button>
+        <button class="btn-danger-ghost" onclick="deleteCurrentCandle()">Удалить эту свечу</button>
       </div>
     </div>
   </section>
@@ -869,6 +928,18 @@
   </div>
 </div>
 
+<div class="modal-backdrop" id="deleteConfirmModal">
+  <div class="modal-card">
+    <div style="font-size: 30px; margin-bottom: 8px;">🕯</div>
+    <h3>Удалить свечу?</h3>
+    <p id="deleteConfirmText">Запись будет удалена из раздела «Моя память» на всех ваших устройствах.</p>
+    <div class="actions-stack">
+      <button class="btn-danger-ghost" id="confirmDeleteBtn" onclick="confirmDeleteCandle()">Да, удалить свечу</button>
+      <button class="btn-secondary" onclick="closeModal('deleteConfirmModal')">Оставить</button>
+    </div>
+  </div>
+</div>
+
 <div class="clean-viewer" id="cleanViewer">
   <img id="cleanViewerImg" class="clean-viewer-img" alt="Открытка на весь экран" onclick="closeCleanViewer()" />
   <button class="clean-viewer-close" onclick="closeCleanViewer()">Назад к открытке</button>
@@ -878,7 +949,9 @@
   const BOT_URL = 'https://t.me/svet_pamyati_bot';
   const WORKER_URL = 'https://svet-pamyati-stars.dwmakci.workers.dev';
   const STORAGE_KEY = 'svet_candles_v1';
+  const DELETED_KEY = 'svet_deleted_ids_v1';
   const MAX_STORED_CANDLES = 100;
+  const MAX_DELETED_IDS = 150;
   const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
   if (tg) {
     tg.ready();
@@ -926,8 +999,11 @@
 
   let selectedPurpose = 'Светлая память';
   let selectedTier = { tier: 'free', hours: 3, stars: 0, isCustom: false, title: 'Тихий огонёк · 3 часа' };
-  let candles = JSON.parse(localStorage.getItem(STORAGE_KEY) || localStorage.getItem('svet_candles') || '[]');
+  let deletedIds = new Set(JSON.parse(localStorage.getItem(DELETED_KEY) || '[]'));
+  let candles = JSON.parse(localStorage.getItem(STORAGE_KEY) || localStorage.getItem('svet_candles') || '[]')
+    .filter(c => c && c.id && !deletedIds.has(c.id));
   let currentCandle = null;
+  let pendingDeleteId = null;
   let timerInterval = null;
   let counterDrift = 0;
   let isPayingStars = false;
@@ -980,13 +1056,23 @@
     const map = new Map();
     [...(listA || []), ...(listB || [])].forEach(rawItem => {
       const item = compactCandleForCloud(rawItem || {});
-      if (item && item.id) {
+      if (item && item.id && !deletedIds.has(item.id)) {
         map.set(item.id, item);
       }
     });
     return Array.from(map.values())
       .sort((a, b) => (b.createdAt || b.id) - (a.createdAt || a.id))
       .slice(0, MAX_STORED_CANDLES);
+  }
+
+  function saveDeletedIds() {
+    const trimmed = Array.from(deletedIds).slice(-MAX_DELETED_IDS);
+    deletedIds = new Set(trimmed);
+    const raw = JSON.stringify(trimmed);
+    localStorage.setItem(DELETED_KEY, raw);
+    if (tg && tg.CloudStorage) {
+      tg.CloudStorage.setItem(DELETED_KEY, raw, () => {});
+    }
   }
 
   function writeCloudWithFallback(list, index = 0) {
@@ -1031,14 +1117,24 @@
       return;
     }
 
-    tg.CloudStorage.getItem(STORAGE_KEY, (err, cloudRaw) => {
+    tg.CloudStorage.getItems([STORAGE_KEY, DELETED_KEY], (err, values) => {
       if (err) {
         if (statusEl) statusEl.textContent = '⚠️ Локальное сохранение — облако TG временно не отвечает';
         return;
       }
+
+      let cloudDeleted = [];
+      try {
+        cloudDeleted = values && values[DELETED_KEY] ? JSON.parse(values[DELETED_KEY]) : [];
+      } catch (e) {
+        cloudDeleted = [];
+      }
+      cloudDeleted.forEach(id => deletedIds.add(id));
+      saveDeletedIds();
+
       let cloudCandles = [];
       try {
-        cloudCandles = cloudRaw ? JSON.parse(cloudRaw) : [];
+        cloudCandles = values && values[STORAGE_KEY] ? JSON.parse(values[STORAGE_KEY]) : [];
       } catch (e) {
         cloudCandles = [];
       }
@@ -1049,12 +1145,53 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
       renderMemoryList();
 
-      if (cloudCandles.length < merged.length || JSON.stringify(cloudCandles) !== JSON.stringify(merged.slice(0, 25))) {
+      if (cloudCandles.length !== merged.length || JSON.stringify(cloudCandles) !== JSON.stringify(merged.slice(0, 25))) {
         writeCloudWithFallback(merged, 0);
       } else if (statusEl) {
         statusEl.textContent = '☁️ Синхронизировано между телефоном и ПК';
       }
     });
+  }
+
+  function requestDeleteCandle(id, event) {
+    if (event) event.stopPropagation();
+    const target = candles.find(c => c.id === id);
+    if (!target) return;
+
+    pendingDeleteId = id;
+    const textEl = document.getElementById('deleteConfirmText');
+    if (textEl) {
+      textEl.textContent = `Удалить свечу «${target.name}» из раздела «Моя память»?`;
+    }
+    haptic('light');
+    document.getElementById('deleteConfirmModal').classList.add('open');
+  }
+
+  function deleteCurrentCandle() {
+    if (!currentCandle) return;
+    requestDeleteCandle(currentCandle.id);
+  }
+
+  function confirmDeleteCandle() {
+    if (!pendingDeleteId) return;
+    const idToRemove = pendingDeleteId;
+    pendingDeleteId = null;
+
+    deletedIds.add(idToRemove);
+    saveDeletedIds();
+
+    const filtered = candles.filter(c => c.id !== idToRemove);
+    saveCandlesEverywhere(filtered);
+    closeModal('deleteConfirmModal');
+    haptic('medium');
+
+    if (currentCandle && currentCandle.id === idToRemove) {
+      clearInterval(timerInterval);
+      currentCandle = null;
+      switchScreen('memory');
+    } else {
+      renderMemoryList();
+    }
   }
 
   const communitySparks = [
@@ -1180,7 +1317,6 @@
       b5 = -0.7616 * b5 - white * 0.0168980;
       const pink = (b0 + b1 + b2 + b3 + b4 + b5 + white * 0.5362) * 0.007;
 
-      let waxPop = 0;
       if (Math.random() < 0.00014) {
         const popLen = Math.min(length - i, Math.floor(ctx.sampleRate * 0.01));
         for (let k = 0; k < popLen; k++) {
@@ -1189,7 +1325,7 @@
         }
       }
 
-      data[i] += pink + waxPop;
+      data[i] += pink;
     }
     return buffer;
   }
@@ -1531,6 +1667,20 @@
     timerInterval = setInterval(update, 1000);
   }
 
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function openCandleById(id) {
+    const found = candles.find(c => c.id === id);
+    if (found) openCandleView(found);
+  }
+
   function renderMemoryList() {
     const list = document.getElementById('memoryList');
     if (!candles.length) {
@@ -1542,14 +1692,23 @@
       const active = c.expiresAt > Date.now();
       const dateStr = new Date(c.createdAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
       return `
-        <div class="memory-item" onclick='openCandleView(${JSON.stringify(c).replace(/'/g, "&apos;")})'>
+        <div class="memory-item" onclick="openCandleById(${Number(c.id)})">
           <div class="memory-item-left">
-            <h4>${c.name}</h4>
-            <p>${c.purpose} · ${dateStr}</p>
+            <h4>${escapeHtml(c.name)}</h4>
+            <p>${escapeHtml(c.purpose)} · ${dateStr}</p>
           </div>
-          <span class="status-tag ${active ? 'status-burning' : 'status-ended'}">
-            ${active ? 'Горит 🕯' : 'В памяти'}
-          </span>
+          <div class="memory-item-right">
+            <span class="status-tag ${active ? 'status-burning' : 'status-ended'}">
+              ${active ? 'Горит 🕯' : 'В памяти'}
+            </span>
+            <button
+              class="delete-icon-btn"
+              type="button"
+              title="Удалить свечу"
+              aria-label="Удалить свечу"
+              onclick="requestDeleteCandle(${Number(c.id)}, event)"
+            >🗑</button>
+          </div>
         </div>
       `;
     }).join('');
