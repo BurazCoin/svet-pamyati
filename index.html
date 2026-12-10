@@ -896,7 +896,7 @@
 
       <div class="actions-stack active-actions-below" id="activeExpiredActions" style="display: none;">
         <button class="btn-primary" onclick="startFreshCandle()">Зажечь новую свечу</button>
-        <button class="btn-danger-ghost" onclick="deleteCurrentCandle()">Задуть эту свечу</button>
+        <button class="btn-danger-ghost" onclick="deleteCurrentCandle()">Убрать свечу</button>
       </div>
     </div>
   </section>
@@ -970,11 +970,11 @@
 <div class="modal-backdrop" id="deleteConfirmModal">
   <div class="modal-card">
     <div style="font-size: 30px; margin-bottom: 8px;">🕯</div>
-    <h3>Задуть свечу?</h3>
+    <h3 id="deleteConfirmTitle">Задуть свечу?</h3>
     <p id="deleteConfirmText">Вы уверены, что хотите задуть эту свечу?</p>
     <div class="actions-stack">
       <button class="btn-danger-ghost" id="confirmDeleteBtn" onclick="confirmDeleteCandle()">Да, задуть свечу</button>
-      <button class="btn-secondary" onclick="closeModal('deleteConfirmModal')">Пусть горит</button>
+      <button class="btn-secondary" id="cancelDeleteBtn" onclick="closeModal('deleteConfirmModal')">Пусть горит</button>
     </div>
   </div>
 </div>
@@ -1199,10 +1199,24 @@
     if (!target) return;
 
     pendingDeleteId = id;
+    const isExpired = target.expiresAt <= Date.now();
+    const titleEl = document.getElementById('deleteConfirmTitle');
     const textEl = document.getElementById('deleteConfirmText');
-    if (textEl) {
-      textEl.textContent = `Вы уверены, что хотите задуть свечу «${target.name}»?`;
+    const confirmBtn = document.getElementById('confirmDeleteBtn');
+    const cancelBtn = document.getElementById('cancelDeleteBtn');
+
+    if (isExpired) {
+      if (titleEl) titleEl.textContent = 'Убрать свечу?';
+      if (textEl) textEl.textContent = `Вы уверены, что хотите убрать свечу «${target.name}»?`;
+      if (confirmBtn) confirmBtn.textContent = 'Да, убрать';
+      if (cancelBtn) cancelBtn.textContent = 'Оставить';
+    } else {
+      if (titleEl) titleEl.textContent = 'Задуть свечу?';
+      if (textEl) textEl.textContent = `Вы уверены, что хотите задуть свечу «${target.name}»?`;
+      if (confirmBtn) confirmBtn.textContent = 'Да, задуть свечу';
+      if (cancelBtn) cancelBtn.textContent = 'Пусть горит';
     }
+
     haptic('light');
     document.getElementById('deleteConfirmModal').classList.add('open');
   }
@@ -1249,14 +1263,16 @@
     const cx = canvas.width / 2;
     const baseY = canvas.height * 0.77;
 
-    const emberGlow = ctx.createRadialGradient(cx, baseY - 8 * scale, 1, cx, baseY - 8 * scale, 18 * scale);
-    emberGlow.addColorStop(0, 'rgba(235, 110, 45, 0.35)');
+    // Едва заметное тёплое свечение тлеющего кончика
+    const emberGlow = ctx.createRadialGradient(cx, baseY - 8 * scale, 1, cx, baseY - 8 * scale, 13 * scale);
+    emberGlow.addColorStop(0, 'rgba(225, 102, 42, 0.24)');
     emberGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = emberGlow;
     ctx.beginPath();
-    ctx.arc(cx, baseY - 8 * scale, 18 * scale, 0, Math.PI * 2);
+    ctx.arc(cx, baseY - 8 * scale, 13 * scale, 0, Math.PI * 2);
     ctx.fill();
 
+    // Оплывшая, заметно укороченная свеча
     const candleW = 38 * scale;
     const candleH = 38 * scale;
     const candleGrad = ctx.createLinearGradient(cx - candleW / 2, baseY, cx + candleW / 2, baseY);
@@ -1269,12 +1285,14 @@
     ctx.roundRect(cx - candleW / 2, baseY, candleW, candleH, [8, 8, 3, 3]);
     ctx.fill();
 
+    // Мягкие натёки воска по краю
     ctx.fillStyle = 'rgba(222, 211, 194, 0.72)';
     ctx.beginPath();
     ctx.roundRect(cx - candleW * 0.34, baseY, 5 * scale, 18 * scale, 3);
     ctx.roundRect(cx + candleW * 0.16, baseY, 4 * scale, 13 * scale, 2);
     ctx.fill();
 
+    // Тлеющий фитилёк
     const wickTipX = cx + 1.5 * scale;
     const wickTipY = baseY - 8 * scale;
     ctx.strokeStyle = '#3b322c';
@@ -1284,24 +1302,61 @@
     ctx.quadraticCurveTo(cx + 2 * scale, baseY - 4 * scale, wickTipX, wickTipY);
     ctx.stroke();
 
-    const pulse = 0.55 + Math.sin(t * 2.2) * 0.25;
-    ctx.fillStyle = `rgba(255, 128, 52, ${pulse})`;
+    const pulse = 0.42 + Math.sin(t * 1.9) * 0.18;
+    ctx.fillStyle = `rgba(245, 118, 48, ${pulse})`;
     ctx.beginPath();
-    ctx.arc(wickTipX, wickTipY, 2.2 * scale, 0, Math.PI * 2);
+    ctx.arc(wickTipX, wickTipY, 1.8 * scale, 0, Math.PI * 2);
     ctx.fill();
 
-    for (let i = 0; i < 4; i++) {
-      const phase = ((t * 0.22 + i * 0.25) % 1);
-      const sy = wickTipY - 4 * scale - phase * 68 * scale;
-      const sx = wickTipX + Math.sin(phase * 5.2 + i * 1.4) * (9 * scale) + phase * 5 * scale;
-      const sr = (2.2 + phase * 6.5) * scale;
-      const alpha = Math.sin(phase * Math.PI) * 0.24;
+    // Плавная волнистая струйка дыма (три переплетающихся полупрозрачных шлейфа)
+    const smokeHeight = 112 * scale;
+    const streams = [
+      { phaseOffset: 0, amp: 8.5, freq: 0.055, width: 5.5, alpha: 0.22, drift: 4 },
+      { phaseOffset: 2.1, amp: 6.5, freq: 0.048, width: 8.5, alpha: 0.13, drift: -2 },
+      { phaseOffset: 4.0, amp: 4.5, freq: 0.068, width: 3.2, alpha: 0.18, drift: 6 }
+    ];
 
-      ctx.fillStyle = `rgba(195, 198, 206, ${Math.max(0, alpha)})`;
-      ctx.beginPath();
-      ctx.arc(sx, sy, sr, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    streams.forEach(s => {
+      const steps = 26;
+      for (let i = 0; i < steps; i++) {
+        const p0 = i / steps;
+        const p1 = (i + 1) / steps;
+        const y0 = wickTipY - 2 * scale - p0 * smokeHeight;
+        const y1 = wickTipY - 2 * scale - p1 * smokeHeight;
+
+        const spread0 = Math.pow(p0, 0.85);
+        const spread1 = Math.pow(p1, 0.85);
+
+        const x0 = wickTipX
+          + Math.sin(p0 * 7.5 - t * 1.45 + s.phaseOffset) * s.amp * spread0 * scale
+          + Math.cos(p0 * 3.2 - t * 0.8) * 2.5 * spread0 * scale
+          + p0 * s.drift * scale;
+
+        const x1 = wickTipX
+          + Math.sin(p1 * 7.5 - t * 1.45 + s.phaseOffset) * s.amp * spread1 * scale
+          + Math.cos(p1 * 3.2 - t * 0.8) * 2.5 * spread1 * scale
+          + p1 * s.drift * scale;
+
+        const fadeIn = Math.min(1, p0 * 6);
+        const fadeOut = Math.pow(1 - p0, 1.45);
+        const alpha = s.alpha * fadeIn * fadeOut;
+
+        if (alpha <= 0.004) continue;
+
+        ctx.strokeStyle = `rgba(205, 208, 216, ${alpha.toFixed(4)})`;
+        ctx.lineWidth = (1.1 + s.width * spread0) * scale;
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.lineTo(x1, y1);
+        ctx.stroke();
+      }
+    });
+
+    ctx.restore();
   }
 
   function initFlameAnimation(canvasId, scale = 1, isExpiredFn = null) {
@@ -1846,8 +1901,8 @@
             <button
               class="delete-icon-btn"
               type="button"
-              title="Задуть свечу"
-              aria-label="Задуть свечу"
+              title="${active ? 'Задуть свечу' : 'Убрать свечу'}"
+              aria-label="${active ? 'Задуть свечу' : 'Убрать свечу'}"
               onclick="requestDeleteCandle(${Number(c.id)}, event)"
             >✕</button>
           </div>
