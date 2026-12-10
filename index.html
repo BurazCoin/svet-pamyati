@@ -679,15 +679,6 @@
       line-height: 1.5;
     }
 
-    .sync-badge {
-      font-size: 11.5px;
-      color: var(--text-muted);
-      margin-bottom: 12px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
     .bottom-nav {
       position: fixed;
       bottom: 0;
@@ -967,7 +958,6 @@
   <section class="screen" id="screen-memory">
     <h2 class="section-title">Моя память</h2>
     <p class="section-sub">Ваши зажжённые свечи и сохранённые даты</p>
-    <div class="sync-badge" id="syncStatus">☁️ Синхронизация с аккаунтом Telegram...</div>
     <div class="memory-list" id="memoryList"></div>
   </section>
 
@@ -1265,25 +1255,13 @@
   }
 
   function writeCloudWithFallback(list, index = 0) {
-    const statusEl = document.getElementById('syncStatus');
     const sliceLimit = [MAX_STORED_CANDLES, 50, 25][index];
-
-    if (!sliceLimit) {
-      if (statusEl) statusEl.textContent = '⚠️ Облако TG переполнено или недоступно — сохранён локальный кэш';
-      return;
-    }
+    if (!sliceLimit) return;
 
     const payload = JSON.stringify(list.slice(0, sliceLimit));
-
     tg.CloudStorage.setItem(STORAGE_KEY, payload, (err) => {
       if (err) {
         writeCloudWithFallback(list, index + 1);
-        return;
-      }
-      if (statusEl) {
-        statusEl.textContent = sliceLimit < list.length
-          ? `☁️ В облаке TG сохранено ${sliceLimit} свечей (остальные в локальном кэше)`
-          : '☁️ Синхронизировано с аккаунтом Telegram';
       }
     });
   }
@@ -1300,17 +1278,10 @@
   }
 
   function syncFromTelegramCloud() {
-    const statusEl = document.getElementById('syncStatus');
-    if (!tg || !tg.CloudStorage) {
-      if (statusEl) statusEl.textContent = '💾 Локальный режим браузера';
-      return;
-    }
+    if (!tg || !tg.CloudStorage) return;
 
     tg.CloudStorage.getItems([STORAGE_KEY, DELETED_KEY], (err, values) => {
-      if (err) {
-        if (statusEl) statusEl.textContent = '⚠️ Локальное сохранение — облако TG временно не отвечает';
-        return;
-      }
+      if (err) return;
 
       let cloudDeleted = [];
       try {
@@ -1336,8 +1307,6 @@
 
       if (cloudCandles.length !== merged.length || JSON.stringify(cloudCandles) !== JSON.stringify(merged.slice(0, 25))) {
         writeCloudWithFallback(merged, 0);
-      } else if (statusEl) {
-        statusEl.textContent = '☁️ Синхронизировано между телефоном и ПК';
       }
     });
   }
