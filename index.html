@@ -2137,6 +2137,11 @@
     if (saved) return saved;
 
     try {
+      const queryLang = normalizeLangCode(new URLSearchParams(window.location.search).get('lang'));
+      if (queryLang) return queryLang;
+    } catch (e) {}
+
+    try {
       const tgLang = window.Telegram?.WebApp?.initDataUnsafe?.user?.language_code;
       const matchedTg = normalizeLangCode(tgLang);
       if (matchedTg) return matchedTg;
@@ -2735,13 +2740,13 @@
       b3 = 0.86650 * b3 + white * 0.3104856;
       b4 = 0.55000 * b4 + white * 0.5329522;
       b5 = -0.7616 * b5 - white * 0.0168980;
-      const pink = (b0 + b1 + b2 + b3 + b4 + b5 + white * 0.5362) * 0.007;
+      const pink = (b0 + b1 + b2 + b3 + b4 + b5 + white * 0.5362) * 0.0095;
 
       if (Math.random() < 0.00014) {
         const popLen = Math.min(length - i, Math.floor(ctx.sampleRate * 0.01));
         for (let k = 0; k < popLen; k++) {
           const env = Math.sin((k / popLen) * Math.PI);
-          data[i + k] += (Math.random() * 2 - 1) * env * env * 0.05;
+          data[i + k] += (Math.random() * 2 - 1) * env * env * 0.068;
         }
       }
 
@@ -2772,14 +2777,14 @@
     lowpass.Q.value = 0.8;
 
     const flameGain = audioCtx.createGain();
-    flameGain.gain.value = 0.22;
+    flameGain.gain.value = 0.30;
 
     const breathLfo = audioCtx.createOscillator();
     breathLfo.type = 'sine';
     breathLfo.frequency.value = 0.12;
 
     const breathDepth = audioCtx.createGain();
-    breathDepth.gain.value = 0.05;
+    breathDepth.gain.value = 0.068;
 
     breathLfo.connect(breathDepth);
     breathDepth.connect(flameGain.gain);
@@ -2807,7 +2812,7 @@
         audioCtx.resume();
       }
       masterGain.gain.cancelScheduledValues(audioCtx.currentTime);
-      masterGain.gain.setTargetAtTime(0.65, audioCtx.currentTime, 0.25);
+      masterGain.gain.setTargetAtTime(0.88, audioCtx.currentTime, 0.25);
 
       isSoundOn = true;
       btn.classList.add('active');
@@ -3463,17 +3468,50 @@
     ctx.fillText(line, x, y);
   }
 
+  function isDesktopTelegramClient() {
+    try {
+      const platform = String(tg?.platform || '').toLowerCase();
+      if (['tdesktop', 'macos', 'weba', 'webk', 'web'].includes(platform)) return true;
+      const ua = String(navigator.userAgent || '').toLowerCase();
+      return !/android|iphone|ipad|ipod|mobile/i.test(ua);
+    } catch (e) {
+      return false;
+    }
+  }
+
   function shareCandleText() {
     if (!currentCandle) return;
     haptic('light');
     const localized = getLocalizedCandleFields(currentCandle);
     const text = t().shareText(localized.purpose, localized.name, localized.note, BOT_URL);
-    if (tg && tg.openTelegramLink) {
-      tg.openTelegramLink(`https://t.me/share/url?text=${encodeURIComponent(text)}`);
+    const shareUrl = `https://t.me/share/url?text=${encodeURIComponent(text)}`;
+
+    if (isDesktopTelegramClient()) {
+      const opened = window.open(shareUrl, '_blank', 'noopener,noreferrer');
+      if (!opened && tg && typeof tg.openTelegramLink === 'function') {
+        tg.openTelegramLink(shareUrl);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).catch(() => {});
+      }
+      return;
+    }
+
+    if (tg && typeof tg.openTelegramLink === 'function') {
+      try {
+        tg.openTelegramLink(shareUrl);
+      } catch (e) {
+        window.open(shareUrl, '_blank', 'noopener,noreferrer');
+      }
     } else if (navigator.share) {
-      navigator.share({ text });
+      navigator.share({ text }).catch(() => {
+        window.open(shareUrl, '_blank', 'noopener,noreferrer');
+      });
     } else {
-      navigator.clipboard.writeText(text);
+      window.open(shareUrl, '_blank', 'noopener,noreferrer');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).catch(() => {});
+      }
     }
   }
 
