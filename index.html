@@ -895,6 +895,35 @@
     }
   }
 
+  function getTgUserId() {
+    try {
+      const u = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
+      return u && u.id ? String(u.id) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  async function trackEvent(eventName, tier = null) {
+    try {
+      const payload = {
+        event: eventName,
+        userId: getTgUserId()
+      };
+      if (tier) {
+        payload.tier = tier;
+      }
+      await fetch(`${WORKER_URL}/track`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        keepalive: true
+      });
+    } catch (e) {
+      // Ошибки аналитики не мешают работе приложения
+    }
+  }
+
   let selectedPurpose = 'Светлая память';
   let selectedTier = { tier: 'free', hours: 3, stars: 0, isCustom: false, title: 'Тихий огонёк · 3 часа' };
   let candles = JSON.parse(localStorage.getItem(STORAGE_KEY) || localStorage.getItem('svet_candles') || '[]');
@@ -1331,6 +1360,7 @@
   function handleIgniteClick() {
     haptic('medium');
     if (selectedTier.stars === 0 && !selectedTier.isCustom) {
+      trackEvent('ignite_free', 'free');
       createAndOpenCandle(false);
     } else {
       document.getElementById('modalTierTitle').textContent = selectedTier.title;
@@ -1539,6 +1569,8 @@
   function openPostcardModal() {
     if (!currentCandle) return;
     haptic('light');
+    trackEvent('postcard_open');
+
     const c = document.createElement('canvas');
     c.width = 720;
     c.height = 960;
@@ -1649,6 +1681,7 @@
   initFlameAnimation('activeFlameCanvas', 0.85);
   renderCommunitySparks();
   syncFromTelegramCloud();
+  trackEvent('open_app');
 </script>
 </body>
 </html>
