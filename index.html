@@ -896,9 +896,9 @@
       <div class="tier-card" data-tier="halfday" data-hours="12" data-stars="custom" data-ton="custom">
         <div class="tier-info">
           <h4>Яркий огонёк · 12 часов</h4>
-          <p>Горит полдня · Любой вклад от 1 ⭐ или 0.05 TON</p>
+          <p>Горит пол дня · Любой вклад от 1 ⭐ или 0.05 Gram</p>
         </div>
-        <div class="tier-price">от 1 ⭐ / 0.1 TON</div>
+        <div class="tier-price">от 1 ⭐ / 0.1 Gram</div>
       </div>
 
       <div class="tier-card" data-tier="day" data-hours="24" data-stars="50" data-ton="0.5">
@@ -906,7 +906,7 @@
           <h4>Сутки света · 24 часа</h4>
           <p>Горит целый день · Поддержка проекта</p>
         </div>
-        <div class="tier-price">50 ⭐ / 0.5 TON</div>
+        <div class="tier-price">50 ⭐ / 0.5 Gram</div>
       </div>
 
       <div class="tier-card" data-tier="week" data-hours="168" data-stars="120" data-ton="1.2">
@@ -915,7 +915,7 @@
           <h4>Неделя света · 7 дней</h4>
           <p>Непрерывный свет · Поддержка проекта</p>
         </div>
-        <div class="tier-price">120 ⭐ / 1.2 TON</div>
+        <div class="tier-price">120 ⭐ / 1.2 Gram</div>
       </div>
 
       <div class="tier-card" data-tier="month" data-hours="720" data-stars="250" data-ton="2.5">
@@ -923,7 +923,7 @@
           <h4>Месяц света · 30 дней</h4>
           <p>Неугасимая свеча · Знак поддержки автора</p>
         </div>
-        <div class="tier-price">250 ⭐ / 2.5 TON</div>
+        <div class="tier-price">250 ⭐ / 2.5 Gram</div>
       </div>
     </div>
 
@@ -987,11 +987,11 @@
 
     <div class="pay-method-switch" id="payMethodSwitch">
       <button type="button" class="method-btn active" id="methodStarsBtn" onclick="selectPaymentMethod('stars')">⭐ Stars</button>
-      <button type="button" class="method-btn" id="methodTonBtn" onclick="selectPaymentMethod('ton')">💎 TON</button>
+      <button type="button" class="method-btn" id="methodTonBtn" onclick="selectPaymentMethod('ton')">💎 Gram</button>
     </div>
 
     <div class="ton-wallet-box" id="tonWalletBox">
-      <span id="tonWalletStatus">Кошелёк TON не подключён</span>
+      <span id="tonWalletStatus">Кошелёк Gram не подключён</span>
       <button type="button" class="ton-link-btn" id="tonWalletActionBtn" onclick="handleTonWalletAction()">Подключить</button>
     </div>
 
@@ -1088,10 +1088,10 @@
       : null;
 
     if (friendlyAddr) {
-      statusEl.textContent = `Кошелёк: ${formatShortAddress(friendlyAddr)}`;
+      statusEl.textContent = `Кошелёк Gram: ${formatShortAddress(friendlyAddr)}`;
       actionBtn.textContent = 'Отключить';
     } else {
-      statusEl.textContent = 'Кошелёк TON не подключён';
+      statusEl.textContent = 'Кошелёк Gram не подключён';
       actionBtn.textContent = 'Подключить';
     }
   }
@@ -1771,9 +1771,9 @@
       if (stars === 0 && !isCustom) {
         btn.textContent = 'Зажечь свечу бесплатно';
       } else if (isCustom) {
-        btn.textContent = 'Указать сумму (от 1 ⭐ или 0.05 TON)';
+        btn.textContent = 'Указать сумму (от 1 ⭐ или 0.05 Gram)';
       } else {
-        btn.textContent = `Зажечь свечу (${stars} ⭐ / ${ton} TON)`;
+        btn.textContent = `Зажечь свечу (${stars} ⭐ / ${ton} Gram)`;
       }
       haptic('light');
     };
@@ -1817,7 +1817,7 @@
       updateTonWalletUI();
       if (selectedTier.isCustom) {
         customBox.classList.add('visible');
-        customLabel.textContent = 'Сумма в TON (от 0.05)';
+        customLabel.textContent = 'Сумма в Gram (от 0.05)';
         customInput.step = '0.05';
         customInput.min = '0.05';
         const currentNum = Number(String(customInput.value).replace(',', '.'));
@@ -1827,7 +1827,7 @@
       } else {
         customBox.classList.remove('visible');
       }
-      hint.textContent = `Перевод в TON на кошелёк ${formatShortAddress(TON_RECEIVER_ADDRESS)} через TON Connect.`;
+      hint.textContent = `Перевод в Gram на кошелёк ${formatShortAddress(TON_RECEIVER_ADDRESS)} через TON Connect.`;
     } else {
       if (selectedTier.isCustom) {
         customBox.classList.add('visible');
@@ -1856,14 +1856,14 @@
       if (selectedTier.isCustom) {
         const tonVal = getCustomTonValue();
         if (tonVal === null) {
-          btn.textContent = 'Зажечь свечу в TON';
-          hint.textContent = 'Укажите сумму в TON от 0.05 (например, 0.1).';
+          btn.textContent = 'Зажечь свечу в Gram';
+          hint.textContent = 'Укажите сумму в Gram от 0.05 (например, 0.1).';
         } else {
-          btn.textContent = `Зажечь свечу за ${tonVal} TON`;
-          hint.textContent = `Перевод ${tonVal} TON на ${formatShortAddress(TON_RECEIVER_ADDRESS)} через TON Connect.`;
+          btn.textContent = `Зажечь свечу за ${tonVal} Gram`;
+          hint.textContent = `Перевод ${tonVal} Gram на ${formatShortAddress(TON_RECEIVER_ADDRESS)} через TON Connect.`;
         }
       } else {
-        btn.textContent = `Зажечь свечу за ${selectedTier.ton} TON`;
+        btn.textContent = `Зажечь свечу за ${selectedTier.ton} Gram`;
       }
       return;
     }
@@ -1907,7 +1907,7 @@
     if (selectedTier.isCustom) {
       const customTon = getCustomTonValue();
       if (customTon === null) {
-        hint.textContent = 'Укажите корректную сумму в TON от 0.05 (например, 0.1).';
+        hint.textContent = 'Укажите корректную сумму в Gram от 0.05 (например, 0.1).';
         return;
       }
       payableTon = customTon;
@@ -1920,7 +1920,7 @@
     }
 
     if (!connectedTonWallet) {
-      hint.textContent = 'Подключите TON-кошелёк, чтобы отправить оплату...';
+      hint.textContent = 'Подключите кошелёк Gram, чтобы отправить оплату...';
       try {
         await tonConnectUI.openModal();
       } catch (e) {}
@@ -1934,10 +1934,10 @@
 
     const nanoAmount = String(Math.round(payableTon * 1e9));
     isPayingStars = true;
-    const originalBtnText = `Зажечь свечу за ${payableTon} TON`;
+    const originalBtnText = `Зажечь свечу за ${payableTon} Gram`;
     btn.disabled = true;
     btn.textContent = 'Подтвердите в кошельке...';
-    hint.textContent = `Подпишите перевод ${payableTon} TON на ${formatShortAddress(TON_RECEIVER_ADDRESS)}.`;
+    hint.textContent = `Подпишите перевод ${payableTon} Gram на ${formatShortAddress(TON_RECEIVER_ADDRESS)}.`;
 
     try {
       await tonConnectUI.sendTransaction({
@@ -1955,7 +1955,7 @@
       btn.disabled = false;
       btn.textContent = originalBtnText;
       closeModal('starsModal');
-      createAndOpenCandle(true);
+      createAndOpenCandle(true, true);
     } catch (err) {
       isPayingStars = false;
       btn.disabled = false;
@@ -2018,7 +2018,7 @@
 
           if (status === 'paid') {
             closeModal('starsModal');
-            createAndOpenCandle(true);
+            createAndOpenCandle(true, true);
           } else if (status === 'cancelled') {
             hint.textContent = 'Оплата отменена — свеча не зажжена.';
           } else {
@@ -2090,7 +2090,7 @@
     expiredActions.style.display = isCurrentCandleExpired ? 'flex' : 'none';
   }
 
-  function createAndOpenCandle(isPremium) {
+  function createAndOpenCandle(isPremium, autoOpenPostcard = false) {
     const finalPurpose = resolvePurposeText();
     const nameInput = document.getElementById('candleName').value.trim();
     const noteInput = document.getElementById('candleNote').value.trim();
@@ -2111,6 +2111,9 @@
     resetCreateForm();
 
     openCandleView(candle);
+    if (autoOpenPostcard) {
+      setTimeout(() => openPostcardModal(), 160);
+    }
   }
 
   function openCandleView(candle) {
