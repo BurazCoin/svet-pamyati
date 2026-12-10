@@ -411,23 +411,31 @@
       text-transform: uppercase;
     }
 
+    .tier-info {
+      flex: 1;
+      min-width: 0;
+    }
+
     .tier-info h4 {
-      font-size: 14.5px;
+      font-size: 14px;
       font-weight: 500;
+      line-height: 1.25;
       margin-bottom: 3px;
     }
 
     .tier-info p {
       font-size: 12px;
+      line-height: 1.35;
       color: var(--text-muted);
     }
 
     .tier-price {
       font-weight: 600;
-      font-size: 14px;
+      font-size: 13.5px;
       color: var(--accent-gold);
       white-space: nowrap;
-      margin-left: 10px;
+      flex-shrink: 0;
+      margin-left: 12px;
     }
 
     .pay-method-switch {
@@ -875,7 +883,7 @@
 
     <div class="input-group">
       <label class="label" for="candleName">Имя (необязательно)</label>
-      <input class="text-input" id="candleName" type="text" maxlength="36" placeholder="Например: Бабушка Анна или близкий человек" />
+      <input class="text-input" id="candleName" type="text" maxlength="36" placeholder="Например: Бабушка Анна или близких" />
     </div>
 
     <div class="input-group">
