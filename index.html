@@ -952,7 +952,7 @@
       </div>
 
       <div class="actions-stack active-actions-below" id="activeBurningActions">
-        <button class="btn-primary" id="postcardBtn" onclick="openPostcardModal()">Создать памятную открытку</button>
+        <button class="btn-primary" id="postcardBtn" onclick="openPostcardModal()">Открыть памятную открытку ✨</button>
         <button class="btn-secondary" onclick="shareCandleText()">Отправить близкому в Telegram</button>
         <button class="btn-danger-ghost" onclick="deleteCurrentCandle()">Задуть эту свечу</button>
       </div>
@@ -1894,7 +1894,7 @@
     haptic('medium');
     if (selectedTier.stars === 0 && !selectedTier.isCustom) {
       trackEvent('ignite_free', 'free');
-      createAndOpenCandle(false);
+      createAndOpenCandle(false, false);
     } else {
       document.getElementById('modalTierTitle').textContent = selectedTier.title;
       const btn = document.getElementById('confirmStarsBtn');
@@ -1963,7 +1963,7 @@
       btn.disabled = false;
       btn.textContent = originalBtnText;
       closeModal('starsModal');
-      createAndOpenCandle(true, true);
+      createAndOpenCandle(true, false);
     } catch (err) {
       isPayingStars = false;
       btn.disabled = false;
@@ -2026,7 +2026,7 @@
 
           if (status === 'paid') {
             closeModal('starsModal');
-            createAndOpenCandle(true, true);
+            createAndOpenCandle(true, false);
           } else if (status === 'cancelled') {
             hint.textContent = 'Оплата отменена — свеча не зажжена.';
           } else {
@@ -2131,9 +2131,7 @@
     document.getElementById('viewNote').textContent = `«${candle.note}»`;
 
     const postcardBtn = document.getElementById('postcardBtn');
-    postcardBtn.textContent = candle.isPremium
-      ? 'Открыть памятную открытку ✨'
-      : 'Создать памятную открытку';
+    postcardBtn.textContent = 'Открыть памятную открытку ✨';
 
     applyActiveCandleMode(candle.expiresAt <= Date.now());
     switchScreen('active');
