@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Свет Памяти — Цифровой уголок тишины</title>
+  <title>Light of Memory — A Quiet Corner of Warmth</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@tonconnect/ui@latest/dist/tonconnect-ui.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -57,19 +57,115 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
       padding: 4px 0 10px;
-      z-index: 5;
+      z-index: 25;
     }
 
     .brand {
       font-family: var(--font-serif);
-      font-size: 22px;
+      font-size: 21px;
       font-weight: 600;
       letter-spacing: 0.4px;
       color: var(--accent-gold);
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .brand-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .top-controls {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .lang-picker {
+      position: relative;
+    }
+
+    .lang-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      border-radius: 20px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .lang-btn.open,
+    .lang-btn:hover {
+      border-color: var(--border-gold);
+      color: var(--accent-gold);
+      background: rgba(245, 194, 107, 0.08);
+    }
+
+    .lang-menu {
+      position: absolute;
+      top: calc(100% + 7px);
+      right: 0;
+      min-width: 154px;
+      background: rgba(20, 21, 27, 0.97);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border-gold);
+      border-radius: 14px;
+      padding: 5px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+      z-index: 60;
+      animation: fadeIn 0.18s ease;
+    }
+
+    .lang-menu.open {
+      display: flex;
+    }
+
+    .lang-option {
+      background: none;
+      border: none;
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      padding: 7px 10px;
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .lang-option:hover {
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .lang-option.active {
+      background: rgba(245, 194, 107, 0.14);
+      color: var(--accent-gold);
+      font-weight: 600;
+    }
+
+    .lang-option-code {
+      font-size: 11px;
+      opacity: 0.72;
+      letter-spacing: 0.4px;
     }
 
     .sound-btn {
@@ -77,13 +173,14 @@
       border: 1px solid var(--border-subtle);
       color: var(--text-muted);
       border-radius: 20px;
-      padding: 6px 12px;
+      padding: 6px 11px;
       font-size: 12px;
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       cursor: pointer;
       transition: all 0.2s ease;
+      white-space: nowrap;
     }
 
     .sound-btn.active {
@@ -130,6 +227,7 @@
       background: var(--accent-gold);
       box-shadow: 0 0 8px var(--accent-gold);
       animation: pulse 2.2s infinite;
+      flex-shrink: 0;
     }
 
     @keyframes pulse {
@@ -199,7 +297,8 @@
       border-radius: 12px;
       font-size: 12.5px;
       color: var(--text-main);
-      white-space: nowrap;
+      max-width: 92%;
+      text-align: center;
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.25s ease;
@@ -227,7 +326,7 @@
       font-size: 13.5px;
       color: var(--text-muted);
       line-height: 1.5;
-      max-width: 320px;
+      max-width: 330px;
       margin: 0 auto;
     }
 
@@ -829,17 +928,25 @@
 <div class="app-shell">
   <header class="top-bar">
     <div class="brand">
-      <span>🕯</span> Свет Памяти
+      <span>🕯</span> <span class="brand-text" id="brandTitle">Light of Memory</span>
     </div>
-    <button class="sound-btn" id="soundToggle" onclick="toggleAmbientSound()">
-      <span id="soundIcon">🔇</span> <span id="soundLabel">Тишина</span>
-    </button>
+    <div class="top-controls">
+      <div class="lang-picker" id="langPicker">
+        <button type="button" class="lang-btn" id="langBtn" onclick="toggleLangMenu(event)">
+          <span>🌐</span> <span id="currentLangLabel">EN</span>
+        </button>
+        <div class="lang-menu" id="langMenu"></div>
+      </div>
+      <button class="sound-btn" id="soundToggle" onclick="toggleAmbientSound()">
+        <span id="soundIcon">🔇</span> <span id="soundLabel">Silence</span>
+      </button>
+    </div>
   </header>
 
   <main class="screen active" id="screen-home">
     <div class="live-counter">
       <span class="pulse-dot"></span>
-      <span>Сейчас рядом горит <strong id="onlineCount">148</strong> свечей</span>
+      <span id="liveCounterText">Burning nearby now: <strong id="onlineCount">148</strong> candles</span>
     </div>
 
     <div class="candle-stage">
@@ -849,130 +956,130 @@
     </div>
 
     <div class="hero-copy">
-      <h1>Тихое место для памяти и тепла</h1>
-      <p>Зажгите символическую свечу в память о близких, за здоровье или в знак благодарности.</p>
+      <h1 id="heroTitle">A quiet place for memory and warmth</h1>
+      <p id="heroSub">Light a symbolic candle in memory of loved ones, for health, or in gratitude.</p>
     </div>
 
-    <button class="btn-primary" onclick="switchScreen('create')">Зажечь свечу</button>
+    <button class="btn-primary" id="homeLightBtn" onclick="switchScreen('create')">Light a candle</button>
   </main>
 
   <section class="screen" id="screen-create">
-    <h2 class="section-title">Зажечь свечу</h2>
-    <p class="section-sub">Настройте намерение и выберите длительность горения</p>
+    <h2 class="section-title" id="createTitle">Light a candle</h2>
+    <p class="section-sub" id="createSub">Set your intention and choose how long it burns</p>
 
-    <span class="label">Намерение</span>
+    <span class="label" id="labelPurpose">Intention</span>
     <div class="chips-grid" id="purposeChips">
-      <div class="chip selected" data-val="Светлая память">Светлая память</div>
-      <div class="chip" data-val="Здоровье и сила">Здоровье и сила</div>
-      <div class="chip" data-val="Благодарность">Благодарность</div>
-      <div class="chip" data-val="__custom__">Свой смысл</div>
+      <div class="chip selected" data-purpose-key="memory" data-val="Light memory">Light memory</div>
+      <div class="chip" data-purpose-key="health" data-val="Health & strength">Health & strength</div>
+      <div class="chip" data-purpose-key="gratitude" data-val="Gratitude">Gratitude</div>
+      <div class="chip" data-purpose-key="custom" data-val="__custom__">Own meaning</div>
     </div>
 
     <div class="custom-purpose-box" id="customPurposeBox">
-      <input class="text-input" id="customPurposeInput" type="text" maxlength="32" placeholder="Например: За спокойный сон или дорогу домой" />
+      <input class="text-input" id="customPurposeInput" type="text" maxlength="32" placeholder="For example: Safe journey home or peaceful sleep" />
     </div>
 
     <div class="input-group">
-      <label class="label" for="candleName">Имя (необязательно)</label>
-      <input class="text-input" id="candleName" type="text" maxlength="36" placeholder="Например: Бабушка Анна или близких" />
+      <label class="label" id="labelName" for="candleName">Name (optional)</label>
+      <input class="text-input" id="candleName" type="text" maxlength="36" placeholder="For example: Grandma Anna or loved ones" />
     </div>
 
     <div class="input-group">
-      <label class="label" for="candleNote">Короткая мысль или пожелание</label>
-      <input class="text-input" id="candleNote" type="text" maxlength="90" placeholder="Помним, любим и благодарим..." />
+      <label class="label" id="labelNote" for="candleNote">Short thought or wish</label>
+      <input class="text-input" id="candleNote" type="text" maxlength="90" placeholder="Remembered, loved, and appreciated..." />
     </div>
 
-    <span class="label">Формат и время</span>
+    <span class="label" id="labelFormat">Format & duration</span>
     <div class="tiers-list" id="tiersList">
       <div class="tier-card selected" data-tier="free" data-hours="3" data-stars="0" data-ton="0">
         <div class="tier-info">
-          <h4>Тихий огонёк · 3 часа</h4>
-          <p>Базовое горение в тишине</p>
+          <h4 id="tierFreeTitle">Quiet flame · 3 hours</h4>
+          <p id="tierFreeDesc">Gentle burning in stillness</p>
         </div>
-        <div class="tier-price">Бесплатно</div>
+        <div class="tier-price" id="tierFreePrice">Free</div>
       </div>
 
       <div class="tier-card" data-tier="halfday" data-hours="12" data-stars="custom" data-ton="custom">
         <div class="tier-info">
-          <h4>Яркий огонёк · 12 часов</h4>
-          <p>Горит пол дня · Любой вклад от 1 ⭐ или 0.05 Gram</p>
+          <h4 id="tierHalfdayTitle">Bright flame · 12 hours</h4>
+          <p id="tierHalfdayDesc">Burns half a day · Any contribution from 1 ⭐ or 0.05 Gram</p>
         </div>
-        <div class="tier-price">от 1 ⭐ / 0.1 Gram</div>
+        <div class="tier-price" id="tierHalfdayPrice">from 1 ⭐ / 0.1 Gram</div>
       </div>
 
       <div class="tier-card" data-tier="day" data-hours="24" data-stars="50" data-ton="0.5">
         <div class="tier-info">
-          <h4>Сутки света · 24 часа</h4>
-          <p>Горит целый день · Поддержка проекта</p>
+          <h4 id="tierDayTitle">Day of light · 24 hours</h4>
+          <p id="tierDayDesc">Burns a full day · Project support</p>
         </div>
         <div class="tier-price">50 ⭐ / 0.5 Gram</div>
       </div>
 
       <div class="tier-card" data-tier="week" data-hours="168" data-stars="120" data-ton="1.2">
-        <span class="tier-badge">Частый выбор</span>
+        <span class="tier-badge" id="tierWeekBadge">Popular</span>
         <div class="tier-info">
-          <h4>Неделя света · 7 дней</h4>
-          <p>Непрерывный свет · Поддержка проекта</p>
+          <h4 id="tierWeekTitle">Week of light · 7 days</h4>
+          <p id="tierWeekDesc">Continuous warmth · Project support</p>
         </div>
         <div class="tier-price">120 ⭐ / 1.2 Gram</div>
       </div>
 
       <div class="tier-card" data-tier="month" data-hours="720" data-stars="250" data-ton="2.5">
         <div class="tier-info">
-          <h4>Месяц света · 30 дней</h4>
-          <p>Неугасимая свеча · Знак поддержки автора</p>
+          <h4 id="tierMonthTitle">Month of light · 30 days</h4>
+          <p id="tierMonthDesc">Unfading candle · Author support</p>
         </div>
         <div class="tier-price">250 ⭐ / 2.5 Gram</div>
       </div>
     </div>
 
-    <button class="btn-primary" id="igniteBtn" onclick="handleIgniteClick()">Зажечь свечу бесплатно</button>
+    <button class="btn-primary" id="igniteBtn" onclick="handleIgniteClick()">Light candle for free</button>
   </section>
 
   <section class="screen" id="screen-active">
     <div class="active-candle-box">
       <div class="active-first-fold">
-        <div class="timer-pill" id="activeTimer">Осталось: 02:59:59</div>
+        <div class="timer-pill" id="activeTimer">Burning for: 02:59:59</div>
         <canvas id="activeFlameCanvas" width="270" height="295"></canvas>
 
         <div class="dedication-card" id="activeDedicationCard">
-          <div class="dedication-purpose" id="viewPurpose">Светлая память</div>
-          <div class="dedication-name" id="viewName">Для себя</div>
-          <div class="dedication-note" id="viewNote">«Пусть внутри будет светло и спокойно»</div>
+          <div class="dedication-purpose" id="viewPurpose">Light memory</div>
+          <div class="dedication-name" id="viewName">Quiet light for myself</div>
+          <div class="dedication-note" id="viewNote">«May your heart hold warmth, peace, and light memory.»</div>
         </div>
       </div>
 
       <div class="actions-stack active-actions-below" id="activeBurningActions">
-        <button class="btn-primary" id="postcardBtn" onclick="openPostcardModal()">Открыть памятную открытку ✨</button>
-        <button class="btn-secondary" onclick="shareCandleText()">Отправить близкому в Telegram</button>
-        <button class="btn-danger-ghost" onclick="deleteCurrentCandle()">Задуть эту свечу</button>
+        <button class="btn-primary" id="postcardBtn" onclick="openPostcardModal()">Open keepsake card ✨</button>
+        <button class="btn-secondary" id="shareBurningBtn" onclick="shareCandleText()">Send to a loved one on Telegram</button>
+        <button class="btn-danger-ghost" id="blowOutBtn" onclick="deleteCurrentCandle()">Blow out this candle</button>
       </div>
 
       <div class="actions-stack active-actions-below" id="activeExpiredActions" style="display: none;">
-        <button class="btn-primary" onclick="startFreshCandle()">Зажечь новую свечу</button>
-        <button class="btn-danger-ghost" onclick="deleteCurrentCandle()">Убрать свечу</button>
+        <button class="btn-primary" id="startFreshBtn" onclick="startFreshCandle()">Light a new candle</button>
+        <button class="btn-danger-ghost" id="removeExpiredBtn" onclick="deleteCurrentCandle()">Remove candle</button>
       </div>
     </div>
   </section>
 
   <section class="screen" id="screen-memory">
-    <h2 class="section-title">Моя память</h2>
-    <p class="section-sub">Ваши зажжённые свечи и сохранённые даты</p>
+    <h2 class="section-title" id="memoryTitle">My memory</h2>
+    <p class="section-sub" id="memorySub">Your lit candles and saved dates</p>
     <div class="memory-list" id="memoryList"></div>
   </section>
 
   <nav class="bottom-nav">
     <button class="nav-item active" id="nav-home" onclick="switchScreen('home')">
       <span class="nav-icon">🕯</span>
-      <span>Свет</span>
+      <span id="navHomeLabel">Light</span>
     </button>
     <button class="nav-item" id="nav-create" onclick="switchScreen('create')">
       <span class="nav-icon">✨</span>
-      <span>Зажечь</span>
+      <span id="navCreateLabel">Ignite</span>
     </button>
     <button class="nav-item" id="nav-memory" onclick="switchScreen('memory')">
       <span class="nav-icon">📖</span>
-      <span>Моя память</span>
+      <span id="navMemoryLabel">My memory</span>
     </button>
   </nav>
 </div>
@@ -980,8 +1087,8 @@
 <div class="modal-backdrop" id="starsModal">
   <div class="modal-card">
     <div style="font-size: 34px; margin-bottom: 8px;">🕯</div>
-    <h3 id="modalTierTitle">Неделя света</h3>
-    <p id="modalTierDesc">Этот огонёк будет тихо гореть выбранное время в знак вашей памяти и тепла, а также станет поддержкой развития проекта.</p>
+    <h3 id="modalTierTitle">Week of light</h3>
+    <p id="modalTierDesc">This flame will burn quietly for your chosen duration as a sign of memory and warmth, while supporting the project.</p>
 
     <div class="pay-method-switch" id="payMethodSwitch">
       <button type="button" class="method-btn active" id="methodStarsBtn" onclick="selectPaymentMethod('stars')">⭐ Stars</button>
@@ -989,12 +1096,12 @@
     </div>
 
     <div class="ton-wallet-box" id="tonWalletBox">
-      <span id="tonWalletStatus">Кошелёк Gram не подключён</span>
-      <button type="button" class="ton-link-btn" id="tonWalletActionBtn" onclick="handleTonWalletAction()">Подключить</button>
+      <span id="tonWalletStatus">Gram wallet not connected</span>
+      <button type="button" class="ton-link-btn" id="tonWalletActionBtn" onclick="handleTonWalletAction()">Connect</button>
     </div>
 
     <div class="custom-stars-box" id="customStarsBox">
-      <label class="label" id="customAmountLabel" for="customStarsInput">Количество звёзд (от 1)</label>
+      <label class="label" id="customAmountLabel" for="customStarsInput">Amount of Stars (from 1)</label>
       <input
         class="text-input"
         id="customStarsInput"
@@ -1009,42 +1116,42 @@
     </div>
 
     <div class="actions-stack">
-      <button class="btn-primary" id="confirmStarsBtn" onclick="confirmPayment()">Зажечь свечу за 120 ⭐</button>
-      <button class="btn-secondary" onclick="closeModal('starsModal')">Отмена</button>
+      <button class="btn-primary" id="confirmStarsBtn" onclick="confirmPayment()">Light candle for 120 ⭐</button>
+      <button class="btn-secondary" id="cancelPayBtn" onclick="closeModal('starsModal')">Cancel</button>
     </div>
-    <div class="save-hint" id="starsStatusHint">Оплата проходит в Telegram Stars (XTR) через защищённый счёт бота.</div>
+    <div class="save-hint" id="starsStatusHint">Payment is processed in Telegram Stars (XTR) via the bot's secure invoice.</div>
   </div>
 </div>
 
 <div class="modal-backdrop" id="postcardModal">
   <div class="modal-card">
-    <h3>Памятная открытка</h3>
-    <p>Карточка готова для просмотра и отправки</p>
-    <img id="postcardImg" class="postcard-preview" alt="Памятная открытка" onclick="openCleanViewer()" />
-    <div class="tap-preview-hint">Нажмите на открытку, чтобы открыть без кнопок</div>
+    <h3 id="postcardModalTitle">Keepsake card</h3>
+    <p id="postcardModalSub">Your card is ready to view and share</p>
+    <img id="postcardImg" class="postcard-preview" alt="Keepsake card" onclick="openCleanViewer()" />
+    <div class="tap-preview-hint" id="tapPreviewHint">Tap the card to open full screen without buttons</div>
     <div class="actions-stack">
-      <button class="btn-primary" onclick="shareCandleText()">Переслать в Telegram</button>
-      <button class="btn-secondary" onclick="closeModal('postcardModal')">Закрыть</button>
+      <button class="btn-primary" id="forwardTelegramBtn" onclick="shareCandleText()">Forward on Telegram</button>
+      <button class="btn-secondary" id="closePostcardBtn" onclick="closeModal('postcardModal')">Close</button>
     </div>
-    <div class="save-hint">На телефоне в полноэкранном режиме удобно сделать скриншот.</div>
+    <div class="save-hint" id="screenshotHint">On mobile, full-screen view makes it easy to take a screenshot.</div>
   </div>
 </div>
 
 <div class="modal-backdrop" id="deleteConfirmModal">
   <div class="modal-card">
     <div style="font-size: 30px; margin-bottom: 8px;">🕯</div>
-    <h3 id="deleteConfirmTitle">Задуть свечу?</h3>
-    <p id="deleteConfirmText">Вы уверены, что хотите задуть эту свечу?</p>
+    <h3 id="deleteConfirmTitle">Blow out candle?</h3>
+    <p id="deleteConfirmText">Are you sure you want to blow out this candle?</p>
     <div class="actions-stack">
-      <button class="btn-danger-ghost" id="confirmDeleteBtn" onclick="confirmDeleteCandle()">Да, задуть свечу</button>
-      <button class="btn-secondary" id="cancelDeleteBtn" onclick="closeModal('deleteConfirmModal')">Пусть горит</button>
+      <button class="btn-danger-ghost" id="confirmDeleteBtn" onclick="confirmDeleteCandle()">Yes, blow out</button>
+      <button class="btn-secondary" id="cancelDeleteBtn" onclick="closeModal('deleteConfirmModal')">Keep burning</button>
     </div>
   </div>
 </div>
 
 <div class="clean-viewer" id="cleanViewer">
-  <img id="cleanViewerImg" class="clean-viewer-img" alt="Открытка на весь экран" onclick="closeCleanViewer()" />
-  <button class="clean-viewer-close" onclick="closeCleanViewer()">Назад к открытке</button>
+  <img id="cleanViewerImg" class="clean-viewer-img" alt="Full screen card" onclick="closeCleanViewer()" />
+  <button class="clean-viewer-close" id="cleanViewerCloseBtn" onclick="closeCleanViewer()">Back to card</button>
 </div>
 
 <script>
@@ -1054,8 +1161,1031 @@
   const TON_MANIFEST_URL = 'https://burazcoin.github.io/svet-pamyati/tonconnect-manifest.json';
   const STORAGE_KEY = 'svet_candles_v1';
   const DELETED_KEY = 'svet_deleted_ids_v1';
+  const LANG_STORAGE_KEY = 'svet_lang_v1';
   const MAX_STORED_CANDLES = 100;
   const MAX_DELETED_IDS = 150;
+
+  const SUPPORTED_LANGS = [
+    { code: 'en', badge: 'EN', name: 'English', locale: 'en-US' },
+    { code: 'ru', badge: 'RU', name: 'Русский', locale: 'ru-RU' },
+    { code: 'uk', badge: 'UK', name: 'Українська', locale: 'uk-UA' },
+    { code: 'es', badge: 'ES', name: 'Español', locale: 'es-ES' },
+    { code: 'pt', badge: 'PT', name: 'Português', locale: 'pt-PT' },
+    { code: 'de', badge: 'DE', name: 'Deutsch', locale: 'de-DE' },
+    { code: 'fr', badge: 'FR', name: 'Français', locale: 'fr-FR' },
+    { code: 'pl', badge: 'PL', name: 'Polski', locale: 'pl-PL' }
+  ];
+
+  const I18N = {
+    en: {
+      pageTitle: 'Light of Memory — A Quiet Corner of Warmth',
+      brandTitle: 'Light of Memory',
+      soundSilence: 'Silence',
+      soundCandle: 'Candle',
+      liveCounterHtml: (n) => `Burning nearby now: <strong id="onlineCount">${n}</strong> candles`,
+      heroTitle: 'A quiet place for memory and warmth',
+      heroSub: 'Light a symbolic candle in memory of loved ones, for health, or in gratitude.',
+      homeLightBtn: 'Light a candle',
+      createTitle: 'Light a candle',
+      createSub: 'Set your intention and choose how long it burns',
+      labelPurpose: 'Intention',
+      purposeMemory: 'Light memory',
+      purposeHealth: 'Health & strength',
+      purposeGratitude: 'Gratitude',
+      purposeCustom: 'Own meaning',
+      customPurposeFallback: 'My quiet meaning',
+      customPurposePlaceholder: 'For example: Safe journey home or peaceful sleep',
+      labelName: 'Name (optional)',
+      namePlaceholder: 'For example: Grandma Anna or loved ones',
+      labelNote: 'Short thought or wish',
+      notePlaceholder: 'Remembered, loved, and appreciated...',
+      defaultCandleName: 'Quiet light for myself',
+      defaultCandleNote: 'May your heart hold warmth, peace, and light memory.',
+      labelFormat: 'Format & duration',
+      tierFreeTitle: 'Quiet flame · 3 hours',
+      tierFreeDesc: 'Gentle burning in stillness',
+      tierFreePrice: 'Free',
+      tierHalfdayTitle: 'Bright flame · 12 hours',
+      tierHalfdayDesc: 'Burns half a day · Any contribution from 1 ⭐ or 0.05 Gram',
+      tierHalfdayPrice: 'from 1 ⭐ / 0.1 Gram',
+      tierDayTitle: 'Day of light · 24 hours',
+      tierDayDesc: 'Burns a full day · Project support',
+      tierWeekBadge: 'Popular',
+      tierWeekTitle: 'Week of light · 7 days',
+      tierWeekDesc: 'Continuous warmth · Project support',
+      tierMonthTitle: 'Month of light · 30 days',
+      tierMonthDesc: 'Unfading candle · Author support',
+      igniteFree: 'Light candle for free',
+      igniteCustom: 'Choose amount (from 1 ⭐ or 0.05 Gram)',
+      ignitePaid: (stars, ton) => `Light candle (${stars} ⭐ / ${ton} Gram)`,
+      timerRemainingDays: (d, hh, mm) => `Burning for: ${d}d ${hh}:${mm}`,
+      timerRemainingTime: (hh, mm, ss) => `Burning for: ${hh}:${mm}:${ss}`,
+      timerExpired: 'The candle has quietly burned down',
+      postcardBtn: 'Open keepsake card ✨',
+      shareBurningBtn: 'Send to a loved one on Telegram',
+      blowOutBtn: 'Blow out this candle',
+      startFreshBtn: 'Light a new candle',
+      removeExpiredBtn: 'Remove candle',
+      memoryTitle: 'My memory',
+      memorySub: 'Your lit candles and saved dates',
+      memoryEmptyHtml: 'Your lit candles will appear here.<br>Light your first one — it will stay in memory.',
+      statusBurning: 'Burning 🕯',
+      statusEnded: 'In memory',
+      navHome: 'Light',
+      navCreate: 'Ignite',
+      navMemory: 'My memory',
+      modalTierDesc: 'This flame will burn quietly for your chosen duration as a sign of memory and warmth, while supporting the project.',
+      walletDisconnected: 'Gram wallet not connected',
+      walletConnected: (addr) => `Gram wallet: ${addr}`,
+      walletConnectBtn: 'Connect',
+      walletDisconnectBtn: 'Disconnect',
+      customStarsLabel: 'Amount of Stars (from 1)',
+      customGramLabel: 'Amount in Gram (from 0.05)',
+      confirmStarsBtn: (n) => `Light candle for ${n} ⭐`,
+      confirmGramBtn: (n) => `Light candle for ${n} Gram`,
+      confirmGenericBtn: 'Light candle',
+      confirmGramGenericBtn: 'Light candle with Gram',
+      cancelBtn: 'Cancel',
+      hintStarsDefault: "Payment is processed in Telegram Stars (XTR) via the bot's secure invoice.",
+      hintStarsInvalid: 'Enter a whole number of Stars from 1 to 100000 (for example, 3).',
+      hintGramDefault: (addr) => `Transfer in Gram to wallet ${addr} via TON Connect.`,
+      hintGramAmount: (n, addr) => `Transfer ${n} Gram to ${addr} via TON Connect.`,
+      hintGramInvalid: 'Enter a Gram amount from 0.05 (for example, 0.1).',
+      payConfirmWalletBtn: 'Confirm in wallet...',
+      payConfirmWalletHint: (n, addr) => `Approve the transfer of ${n} Gram to ${addr}.`,
+      payTonInitError: 'Could not initialize TON Connect in this environment.',
+      payTonConnectPrompt: 'Connect your Gram wallet to send the payment...',
+      payTonNotConnected: 'Wallet not connected — payment cancelled.',
+      payTonRejected: 'Transfer was not confirmed or was cancelled in the wallet.',
+      payOpeningInvoice: 'Opening invoice...',
+      payPreparingStars: 'Preparing Telegram Stars payment...',
+      payInvoiceCreateError: 'Could not create payment invoice',
+      payStarsCancelled: 'Payment cancelled — the candle was not lit.',
+      payStarsIncomplete: 'Payment not completed. Please try again.',
+      payStarsOpenedExternal: 'Invoice opened. Return to the app after completing payment in Telegram.',
+      payErrorPrefix: (msg) => `Error: ${msg}`,
+      postcardModalTitle: 'Keepsake card',
+      postcardModalSub: 'Your card is ready to view and share',
+      tapPreviewHint: 'Tap the card to open full screen without buttons',
+      forwardTelegramBtn: 'Forward on Telegram',
+      closeBtn: 'Close',
+      screenshotHint: 'On mobile, full-screen view makes it easy to take a screenshot.',
+      cleanViewerCloseBtn: 'Back to card',
+      deleteTitleBurning: 'Blow out candle?',
+      deleteTextBurning: (name) => `Are you sure you want to blow out “${name}”?`,
+      deleteConfirmBurning: 'Yes, blow out',
+      deleteCancelBurning: 'Keep burning',
+      deleteTitleExpired: 'Remove candle?',
+      deleteTextExpired: (name) => `Are you sure you want to remove “${name}”?`,
+      deleteConfirmExpired: 'Yes, remove',
+      deleteCancelExpired: 'Keep',
+      shareText: (purpose, name, note, url) => `🕯 Lit a candle in stillness — ${purpose}\nFor: ${name}\n«${note}»\n\nLight your own candle: ${url}`,
+      sparks: [
+        'Maria · Light memory of Mom',
+        'Alex · For loved ones’ health',
+        'Elena · Gratitude for today',
+        'Dmitry · Remembered and loved',
+        'Anna · Strength and peace for family',
+        'Igor · Light memory'
+      ]
+    },
+    ru: {
+      pageTitle: 'Свет Памяти — Цифровой уголок тишины',
+      brandTitle: 'Свет Памяти',
+      soundSilence: 'Тишина',
+      soundCandle: 'Свеча',
+      liveCounterHtml: (n) => `Сейчас рядом горит <strong id="onlineCount">${n}</strong> свечей`,
+      heroTitle: 'Тихое место для памяти и тепла',
+      heroSub: 'Зажгите символическую свечу в память о близких, за здоровье или в знак благодарности.',
+      homeLightBtn: 'Зажечь свечу',
+      createTitle: 'Зажечь свечу',
+      createSub: 'Настройте намерение и выберите длительность горения',
+      labelPurpose: 'Намерение',
+      purposeMemory: 'Светлая память',
+      purposeHealth: 'Здоровье и сила',
+      purposeGratitude: 'Благодарность',
+      purposeCustom: 'Свой смысл',
+      customPurposeFallback: 'Мой тихий смысл',
+      customPurposePlaceholder: 'Например: За спокойный сон или дорогу домой',
+      labelName: 'Имя (необязательно)',
+      namePlaceholder: 'Например: Бабушка Анна или близких',
+      labelNote: 'Короткая мысль или пожелание',
+      notePlaceholder: 'Помним, любим и благодарим...',
+      defaultCandleName: 'Тихий свет для себя',
+      defaultCandleNote: 'Пусть в сердце будет тепло, мир и светлая память.',
+      labelFormat: 'Формат и время',
+      tierFreeTitle: 'Тихий огонёк · 3 часа',
+      tierFreeDesc: 'Базовое горение в тишине',
+      tierFreePrice: 'Бесплатно',
+      tierHalfdayTitle: 'Яркий огонёк · 12 часов',
+      tierHalfdayDesc: 'Горит пол дня · Любой вклад от 1 ⭐ или 0.05 Gram',
+      tierHalfdayPrice: 'от 1 ⭐ / 0.1 Gram',
+      tierDayTitle: 'Сутки света · 24 часа',
+      tierDayDesc: 'Горит целый день · Поддержка проекта',
+      tierWeekBadge: 'Частый выбор',
+      tierWeekTitle: 'Неделя света · 7 дней',
+      tierWeekDesc: 'Непрерывный свет · Поддержка проекта',
+      tierMonthTitle: 'Месяц света · 30 дней',
+      tierMonthDesc: 'Неугасимая свеча · Знак поддержки автора',
+      igniteFree: 'Зажечь свечу бесплатно',
+      igniteCustom: 'Указать сумму (от 1 ⭐ или 0.05 Gram)',
+      ignitePaid: (stars, ton) => `Зажечь свечу (${stars} ⭐ / ${ton} Gram)`,
+      timerRemainingDays: (d, hh, mm) => `Горит ещё: ${d} дн. ${hh}:${mm}`,
+      timerRemainingTime: (hh, mm, ss) => `Горит ещё: ${hh}:${mm}:${ss}`,
+      timerExpired: 'Свеча тихо догорела',
+      postcardBtn: 'Открыть памятную открытку ✨',
+      shareBurningBtn: 'Отправить близкому в Telegram',
+      blowOutBtn: 'Задуть эту свечу',
+      startFreshBtn: 'Зажечь новую свечу',
+      removeExpiredBtn: 'Убрать свечу',
+      memoryTitle: 'Моя память',
+      memorySub: 'Ваши зажжённые свечи и сохранённые даты',
+      memoryEmptyHtml: 'Здесь появятся ваши свечи.<br>Зажгите первую — она останется в памяти.',
+      statusBurning: 'Горит 🕯',
+      statusEnded: 'В памяти',
+      navHome: 'Свет',
+      navCreate: 'Зажечь',
+      navMemory: 'Моя память',
+      modalTierDesc: 'Этот огонёк будет тихо гореть выбранное время в знак вашей памяти и тепла, а также станет поддержкой развития проекта.',
+      walletDisconnected: 'Кошелёк Gram не подключён',
+      walletConnected: (addr) => `Кошелёк Gram: ${addr}`,
+      walletConnectBtn: 'Подключить',
+      walletDisconnectBtn: 'Отключить',
+      customStarsLabel: 'Количество звёзд (от 1)',
+      customGramLabel: 'Сумма в Gram (от 0.05)',
+      confirmStarsBtn: (n) => `Зажечь свечу за ${n} ⭐`,
+      confirmGramBtn: (n) => `Зажечь свечу за ${n} Gram`,
+      confirmGenericBtn: 'Зажечь свечу',
+      confirmGramGenericBtn: 'Зажечь свечу в Gram',
+      cancelBtn: 'Отмена',
+      hintStarsDefault: 'Оплата проходит в Telegram Stars (XTR) через защищённый счёт бота.',
+      hintStarsInvalid: 'Введите целое число звёзд от 1 до 100000 (например, 3).',
+      hintGramDefault: (addr) => `Перевод в Gram на кошелёк ${addr} через TON Connect.`,
+      hintGramAmount: (n, addr) => `Перевод ${n} Gram на ${addr} через TON Connect.`,
+      hintGramInvalid: 'Укажите сумму в Gram от 0.05 (например, 0.1).',
+      payConfirmWalletBtn: 'Подтвердите в кошельке...',
+      payConfirmWalletHint: (n, addr) => `Подпишите перевод ${n} Gram на ${addr}.`,
+      payTonInitError: 'TON Connect не удалось инициализировать в этом окружении.',
+      payTonConnectPrompt: 'Подключите кошелёк Gram, чтобы отправить оплату...',
+      payTonNotConnected: 'Кошелёк не подключён — оплата отменена.',
+      payTonRejected: 'Перевод не подтверждён или отменён в кошельке.',
+      payOpeningInvoice: 'Открываем счёт...',
+      payPreparingStars: 'Подготавливаем оплату через Telegram Stars...',
+      payInvoiceCreateError: 'Не удалось создать счёт на оплату',
+      payStarsCancelled: 'Оплата отменена — свеча не зажжена.',
+      payStarsIncomplete: 'Оплата не завершена. Попробуйте ещё раз.',
+      payStarsOpenedExternal: 'Счёт открыт. После оплаты в Telegram вернитесь в приложение.',
+      payErrorPrefix: (msg) => `Ошибка: ${msg}`,
+      postcardModalTitle: 'Памятная открытка',
+      postcardModalSub: 'Карточка готова для просмотра и отправки',
+      tapPreviewHint: 'Нажмите на открытку, чтобы открыть без кнопок',
+      forwardTelegramBtn: 'Переслать в Telegram',
+      closeBtn: 'Закрыть',
+      screenshotHint: 'На телефоне в полноэкранном режиме удобно сделать скриншот.',
+      cleanViewerCloseBtn: 'Назад к открытке',
+      deleteTitleBurning: 'Задуть свечу?',
+      deleteTextBurning: (name) => `Вы уверены, что хотите задуть свечу «${name}»?`,
+      deleteConfirmBurning: 'Да, задуть свечу',
+      deleteCancelBurning: 'Пусть горит',
+      deleteTitleExpired: 'Убрать свечу?',
+      deleteTextExpired: (name) => `Вы уверены, что хотите убрать свечу «${name}»?`,
+      deleteConfirmExpired: 'Да, убрать',
+      deleteCancelExpired: 'Оставить',
+      shareText: (purpose, name, note, url) => `🕯 Зажёг свечу в тишине — ${purpose}\nДля: ${name}\n«${note}»\n\nЗажечь свою свечу: ${url}`,
+      sparks: [
+        'Мария · Светлая память о маме',
+        'Алексей · За здоровье близких',
+        'Елена · Благодарность за прожитый день',
+        'Дмитрий · Помним и любим',
+        'Анна · Сил и спокойствия семье',
+        'Игорь · Светлая память'
+      ]
+    },
+    uk: {
+      pageTitle: 'Світло Пам’яті — Тихий куточок тепла',
+      brandTitle: 'Світло Пам’яті',
+      soundSilence: 'Тиша',
+      soundCandle: 'Свічка',
+      liveCounterHtml: (n) => `Зараз поруч горить <strong id="onlineCount">${n}</strong> свічок`,
+      heroTitle: 'Тихе місце для пам’яті та тепла',
+      heroSub: 'Запаліть символічну свічку в пам’ять про близьких, за здоров’я або на знак вдячності.',
+      homeLightBtn: 'Запалити свічку',
+      createTitle: 'Запалити свічку',
+      createSub: 'Оберіть намір та тривалість горіння',
+      labelPurpose: 'Намір',
+      purposeMemory: 'Світла пам’ять',
+      purposeHealth: 'Здоров’я і сила',
+      purposeGratitude: 'Вдячність',
+      purposeCustom: 'Свій сенс',
+      customPurposeFallback: 'Мій тихий сенс',
+      customPurposePlaceholder: 'Наприклад: За спокійний сон або дорогу додому',
+      labelName: 'Ім’я (необов’язково)',
+      namePlaceholder: 'Наприклад: Бабуся Ганна або близьких',
+      labelNote: 'Коротка думка або побажання',
+      notePlaceholder: 'Пам’ятаємо, любимо і дякуємо...',
+      defaultCandleName: 'Тихе світло для себе',
+      defaultCandleNote: 'Нехай у серці буде тепло, мир і світла пам’ять.',
+      labelFormat: 'Формат і час',
+      tierFreeTitle: 'Тихий вогник · 3 години',
+      tierFreeDesc: 'Базове горіння в тиші',
+      tierFreePrice: 'Безкоштовно',
+      tierHalfdayTitle: 'Яскравий вогник · 12 годин',
+      tierHalfdayDesc: 'Горить пів дня · Будь-який внесок від 1 ⭐ або 0.05 Gram',
+      tierHalfdayPrice: 'від 1 ⭐ / 0.1 Gram',
+      tierDayTitle: 'Доба світла · 24 години',
+      tierDayDesc: 'Горить цілий день · Підтримка проєкту',
+      tierWeekBadge: 'Частий вибір',
+      tierWeekTitle: 'Тиждень світла · 7 днів',
+      tierWeekDesc: 'Безперервне світло · Підтримка проєкту',
+      tierMonthTitle: 'Місяць світла · 30 днів',
+      tierMonthDesc: 'Незгасна свічка · Знак підтримки автора',
+      igniteFree: 'Запалити свічку безкоштовно',
+      igniteCustom: 'Вказати суму (від 1 ⭐ або 0.05 Gram)',
+      ignitePaid: (stars, ton) => `Запалити свічку (${stars} ⭐ / ${ton} Gram)`,
+      timerRemainingDays: (d, hh, mm) => `Горить ще: ${d} дн. ${hh}:${mm}`,
+      timerRemainingTime: (hh, mm, ss) => `Горить ще: ${hh}:${mm}:${ss}`,
+      timerExpired: 'Свічка тихо догоріла',
+      postcardBtn: 'Відкрити пам’ятну листівку ✨',
+      shareBurningBtn: 'Надіслати близькій людині в Telegram',
+      blowOutBtn: 'Задути цю свічку',
+      startFreshBtn: 'Запалити нову свічку',
+      removeExpiredBtn: 'Прибрати свічку',
+      memoryTitle: 'Моя пам’ять',
+      memorySub: 'Ваші запалені свічки та збережені дати',
+      memoryEmptyHtml: 'Тут з’являться ваші свічки.<br>Запаліть першу — вона залишиться в пам’яті.',
+      statusBurning: 'Горить 🕯',
+      statusEnded: 'У пам’яті',
+      navHome: 'Світло',
+      navCreate: 'Запалити',
+      navMemory: 'Моя пам’ять',
+      modalTierDesc: 'Цей вогник тихо горітиме обраний час на знак вашої пам’яті й тепла, а також стане підтримкою розвитку проєкту.',
+      walletDisconnected: 'Гаманець Gram не підключено',
+      walletConnected: (addr) => `Гаманець Gram: ${addr}`,
+      walletConnectBtn: 'Підключити',
+      walletDisconnectBtn: 'Відключити',
+      customStarsLabel: 'Кількість зірок (від 1)',
+      customGramLabel: 'Сума в Gram (від 0.05)',
+      confirmStarsBtn: (n) => `Запалити свічку за ${n} ⭐`,
+      confirmGramBtn: (n) => `Запалити свічку за ${n} Gram`,
+      confirmGenericBtn: 'Запалити свічку',
+      confirmGramGenericBtn: 'Запалити свічку в Gram',
+      cancelBtn: 'Скасувати',
+      hintStarsDefault: 'Оплата проходить у Telegram Stars (XTR) через захищений рахунок бота.',
+      hintStarsInvalid: 'Введіть ціле число зірок від 1 до 100000 (наприклад, 3).',
+      hintGramDefault: (addr) => `Переказ у Gram на гаманець ${addr} через TON Connect.`,
+      hintGramAmount: (n, addr) => `Переказ ${n} Gram на ${addr} через TON Connect.`,
+      hintGramInvalid: 'Вкажіть суму в Gram від 0.05 (наприклад, 0.1).',
+      payConfirmWalletBtn: 'Підтвердіть у гаманці...',
+      payConfirmWalletHint: (n, addr) => `Підпишіть переказ ${n} Gram на ${addr}.`,
+      payTonInitError: 'Не вдалося ініціалізувати TON Connect у цьому середовищі.',
+      payTonConnectPrompt: 'Підключіть гаманець Gram, щоб здійснити оплату...',
+      payTonNotConnected: 'Гаманець не підключено — оплату скасовано.',
+      payTonRejected: 'Переказ не підтверджено або скасовано в гаманці.',
+      payOpeningInvoice: 'Відкриваємо рахунок...',
+      payPreparingStars: 'Готуємо оплату через Telegram Stars...',
+      payInvoiceCreateError: 'Не вдалося створити рахунок на оплату',
+      payStarsCancelled: 'Оплату скасовано — свічку не запалено.',
+      payStarsIncomplete: 'Оплату не завершено. Спробуйте ще раз.',
+      payStarsOpenedExternal: 'Рахунок відкрито. Після оплати в Telegram поверніться до застосунку.',
+      payErrorPrefix: (msg) => `Помилка: ${msg}`,
+      postcardModalTitle: 'Пам’ятна листівка',
+      postcardModalSub: 'Картка готова для перегляду та надсилання',
+      tapPreviewHint: 'Натисніть на листівку, щоб відкрити без кнопок',
+      forwardTelegramBtn: 'Переслати в Telegram',
+      closeBtn: 'Закрити',
+      screenshotHint: 'На телефоні в повноекранному режимі зручно зробити скріншот.',
+      cleanViewerCloseBtn: 'Назад до листівки',
+      deleteTitleBurning: 'Задути свічку?',
+      deleteTextBurning: (name) => `Ви впевнені, що хочете задути свічку «${name}»?`,
+      deleteConfirmBurning: 'Так, задути свічку',
+      deleteCancelBurning: 'Нехай горить',
+      deleteTitleExpired: 'Прибрати свічку?',
+      deleteTextExpired: (name) => `Ви впевнені, що хочете прибрати свічку «${name}»?`,
+      deleteConfirmExpired: 'Так, прибрати',
+      deleteCancelExpired: 'Залишити',
+      shareText: (purpose, name, note, url) => `🕯 Запалив свічку в тиші — ${purpose}\nДля: ${name}\n«${note}»\n\nЗапалити свою свічку: ${url}`,
+      sparks: [
+        'Марія · Світла пам’ять про маму',
+        'Олексій · За здоров’я близьких',
+        'Олена · Вдячність за прожитий день',
+        'Дмитро · Пам’ятаємо і любимо',
+        'Анна · Сил і спокою родині',
+        'Ігор · Світла пам’ять'
+      ]
+    },
+    es: {
+      pageTitle: 'Luz de Memoria — Un rincón tranquilo de calidez',
+      brandTitle: 'Luz de Memoria',
+      soundSilence: 'Silencio',
+      soundCandle: 'Vela',
+      liveCounterHtml: (n) => `Encendidas cerca ahora: <strong id="onlineCount">${n}</strong> velas`,
+      heroTitle: 'Un lugar tranquilo para el recuerdo y el calor',
+      heroSub: 'Enciende una vela simbólica en memoria de tus seres queridos, por la salud o en gratitud.',
+      homeLightBtn: 'Encender una vela',
+      createTitle: 'Encender una vela',
+      createSub: 'Elige tu intención y cuánto tiempo arderá',
+      labelPurpose: 'Intención',
+      purposeMemory: 'Luz y recuerdo',
+      purposeHealth: 'Salud y fuerza',
+      purposeGratitude: 'Gratitud',
+      purposeCustom: 'Sentido propio',
+      customPurposeFallback: 'Mi intención silenciosa',
+      customPurposePlaceholder: 'Por ejemplo: Buen regreso a casa o descanso en paz',
+      labelName: 'Nombre (opcional)',
+      namePlaceholder: 'Por ejemplo: Abuela Ana o seres queridos',
+      labelNote: 'Pensamiento breve o deseo',
+      notePlaceholder: 'Te recordamos, queremos y agradecemos...',
+      defaultCandleName: 'Luz tranquila para mí',
+      defaultCandleNote: 'Que en el corazón haya calidez, paz y luz de recuerdo.',
+      labelFormat: 'Formato y duración',
+      tierFreeTitle: 'Llama tranquila · 3 horas',
+      tierFreeDesc: 'Arde suavemente en silencio',
+      tierFreePrice: 'Gratis',
+      tierHalfdayTitle: 'Llama brillante · 12 horas',
+      tierHalfdayDesc: 'Arde medio día · Aporte desde 1 ⭐ o 0.05 Gram',
+      tierHalfdayPrice: 'desde 1 ⭐ / 0.1 Gram',
+      tierDayTitle: 'Un día de luz · 24 horas',
+      tierDayDesc: 'Arde todo el día · Apoyo al proyecto',
+      tierWeekBadge: 'Más elegido',
+      tierWeekTitle: 'Semana de luz · 7 días',
+      tierWeekDesc: 'Calidez continua · Apoyo al proyecto',
+      tierMonthTitle: 'Mes de luz · 30 días',
+      tierMonthDesc: 'Vela duradera · Apoyo al autor',
+      igniteFree: 'Encender vela gratis',
+      igniteCustom: 'Elegir importe (desde 1 ⭐ o 0.05 Gram)',
+      ignitePaid: (stars, ton) => `Encender vela (${stars} ⭐ / ${ton} Gram)`,
+      timerRemainingDays: (d, hh, mm) => `Arde aún: ${d}d ${hh}:${mm}`,
+      timerRemainingTime: (hh, mm, ss) => `Arde aún: ${hh}:${mm}:${ss}`,
+      timerExpired: 'La vela se ha consumido suavemente',
+      postcardBtn: 'Abrir postal conmemorativa ✨',
+      shareBurningBtn: 'Enviar a alguien querido en Telegram',
+      blowOutBtn: 'Apagar esta vela',
+      startFreshBtn: 'Encender una nueva vela',
+      removeExpiredBtn: 'Quitar vela',
+      memoryTitle: 'Mi memoria',
+      memorySub: 'Tus velas encendidas y fechas guardadas',
+      memoryEmptyHtml: 'Aquí aparecerán tus velas.<br>Enciende la primera y quedará en tu memoria.',
+      statusBurning: 'Ardiendo 🕯',
+      statusEnded: 'En memoria',
+      navHome: 'Luz',
+      navCreate: 'Encender',
+      navMemory: 'Mi memoria',
+      modalTierDesc: 'Esta llama arderá tranquilamente durante el tiempo elegido como signo de recuerdo y calidez, apoyando el proyecto.',
+      walletDisconnected: 'Cartera Gram no conectada',
+      walletConnected: (addr) => `Cartera Gram: ${addr}`,
+      walletConnectBtn: 'Conectar',
+      walletDisconnectBtn: 'Desconectar',
+      customStarsLabel: 'Cantidad de estrellas (desde 1)',
+      customGramLabel: 'Importe en Gram (desde 0.05)',
+      confirmStarsBtn: (n) => `Encender vela por ${n} ⭐`,
+      confirmGramBtn: (n) => `Encender vela por ${n} Gram`,
+      confirmGenericBtn: 'Encender vela',
+      confirmGramGenericBtn: 'Encender vela con Gram',
+      cancelBtn: 'Cancelar',
+      hintStarsDefault: 'El pago se realiza en Telegram Stars (XTR) mediante la factura segura del bot.',
+      hintStarsInvalid: 'Introduce un número entero de estrellas entre 1 y 100000 (por ejemplo, 3).',
+      hintGramDefault: (addr) => `Transferencia en Gram a ${addr} mediante TON Connect.`,
+      hintGramAmount: (n, addr) => `Transferencia de ${n} Gram a ${addr} mediante TON Connect.`,
+      hintGramInvalid: 'Indica un importe en Gram desde 0.05 (por ejemplo, 0.1).',
+      payConfirmWalletBtn: 'Confirma en tu cartera...',
+      payConfirmWalletHint: (n, addr) => `Firma la transferencia de ${n} Gram a ${addr}.`,
+      payTonInitError: 'No se pudo iniciar TON Connect en este entorno.',
+      payTonConnectPrompt: 'Conecta tu cartera Gram para realizar el pago...',
+      payTonNotConnected: 'Cartera no conectada — pago cancelado.',
+      payTonRejected: 'La transferencia no fue confirmada o se canceló en la cartera.',
+      payOpeningInvoice: 'Abriendo factura...',
+      payPreparingStars: 'Preparando pago con Telegram Stars...',
+      payInvoiceCreateError: 'No se pudo crear la factura de pago',
+      payStarsCancelled: 'Pago cancelado — la vela no se encendió.',
+      payStarsIncomplete: 'Pago no completado. Inténtalo de nuevo.',
+      payStarsOpenedExternal: 'Factura abierta. Vuelve a la app tras pagar en Telegram.',
+      payErrorPrefix: (msg) => `Error: ${msg}`,
+      postcardModalTitle: 'Postal conmemorativa',
+      postcardModalSub: 'Tu tarjeta está lista para ver y compartir',
+      tapPreviewHint: 'Toca la postal para verla sin botones',
+      forwardTelegramBtn: 'Reenviar en Telegram',
+      closeBtn: 'Cerrar',
+      screenshotHint: 'En el móvil, la vista a pantalla completa facilita hacer una captura.',
+      cleanViewerCloseBtn: 'Volver a la postal',
+      deleteTitleBurning: '¿Apagar vela?',
+      deleteTextBurning: (name) => `¿Seguro que quieres apagar la vela «${name}»?`,
+      deleteConfirmBurning: 'Sí, apagar',
+      deleteCancelBurning: 'Dejar encendida',
+      deleteTitleExpired: '¿Quitar vela?',
+      deleteTextExpired: (name) => `¿Seguro que quieres quitar la vela «${name}»?`,
+      deleteConfirmExpired: 'Sí, quitar',
+      deleteCancelExpired: 'Conservar',
+      shareText: (purpose, name, note, url) => `🕯 Encendí una vela en silencio — ${purpose}\nPara: ${name}\n«${note}»\n\nEnciende tu propia vela: ${url}`,
+      sparks: [
+        'María · Luz y recuerdo de mamá',
+        'Alejandro · Por la salud de los míos',
+        'Elena · Gratitud por el día vivido',
+        'Diego · Te recordamos y queremos',
+        'Ana · Fuerza y paz para la familia',
+        'Javier · Luz y memoria'
+      ]
+    },
+    pt: {
+      pageTitle: 'Luz da Memória — Um canto tranquilo de acolhimento',
+      brandTitle: 'Luz da Memória',
+      soundSilence: 'Silêncio',
+      soundCandle: 'Vela',
+      liveCounterHtml: (n) => `Acesas por perto agora: <strong id="onlineCount">${n}</strong> velas`,
+      heroTitle: 'Um lugar tranquilo para memória e carinho',
+      heroSub: 'Acenda uma vela simbólica em memória de quem você ama, pela saúde ou em gratidão.',
+      homeLightBtn: 'Acender uma vela',
+      createTitle: 'Acender uma vela',
+      createSub: 'Defina sua intenção e escolha a duração',
+      labelPurpose: 'Intenção',
+      purposeMemory: 'Luz e memória',
+      purposeHealth: 'Saúde e força',
+      purposeGratitude: 'Gratidão',
+      purposeCustom: 'Sentido próprio',
+      customPurposeFallback: 'Meu propósito silencioso',
+      customPurposePlaceholder: 'Por exemplo: Boa viagem para casa ou sono tranquilo',
+      labelName: 'Nome (opcional)',
+      namePlaceholder: 'Por exemplo: Vó Ana ou entes queridos',
+      labelNote: 'Pensamento breve ou desejo',
+      notePlaceholder: 'Lembramos, amamos e agradecemos...',
+      defaultCandleName: 'Luz tranquila para mim',
+      defaultCandleNote: 'Que o coração guarde calor, paz e luz de memória.',
+      labelFormat: 'Formato e tempo',
+      tierFreeTitle: 'Chama tranquila · 3 horas',
+      tierFreeDesc: 'Queima suave em silêncio',
+      tierFreePrice: 'Grátis',
+      tierHalfdayTitle: 'Chama brilhante · 12 horas',
+      tierHalfdayDesc: 'Queima meio dia · Qualquer apoio a partir de 1 ⭐ ou 0.05 Gram',
+      tierHalfdayPrice: 'a partir de 1 ⭐ / 0.1 Gram',
+      tierDayTitle: 'Um dia de luz · 24 horas',
+      tierDayDesc: 'Queima o dia inteiro · Apoio ao projeto',
+      tierWeekBadge: 'Mais escolhido',
+      tierWeekTitle: 'Semana de luz · 7 dias',
+      tierWeekDesc: 'Luz contínua · Apoio ao projeto',
+      tierMonthTitle: 'Mês de luz · 30 dias',
+      tierMonthDesc: 'Vela duradoura · Apoio ao autor',
+      igniteFree: 'Acender vela gratuitamente',
+      igniteCustom: 'Definir valor (a partir de 1 ⭐ ou 0.05 Gram)',
+      ignitePaid: (stars, ton) => `Acender vela (${stars} ⭐ / ${ton} Gram)`,
+      timerRemainingDays: (d, hh, mm) => `Queima por: ${d}d ${hh}:${mm}`,
+      timerRemainingTime: (hh, mm, ss) => `Queima por: ${hh}:${mm}:${ss}`,
+      timerExpired: 'A vela se apagou suavemente',
+      postcardBtn: 'Abrir cartão memorial ✨',
+      shareBurningBtn: 'Enviar a alguém querido no Telegram',
+      blowOutBtn: 'Apagar esta vela',
+      startFreshBtn: 'Acender nova vela',
+      removeExpiredBtn: 'Remover vela',
+      memoryTitle: 'Minha memória',
+      memorySub: 'Suas velas acesas e datas guardadas',
+      memoryEmptyHtml: 'Suas velas aparecerão aqui.<br>Acenda a primeira — ela ficará guardada na memória.',
+      statusBurning: 'Acesa 🕯',
+      statusEnded: 'Na memória',
+      navHome: 'Luz',
+      navCreate: 'Acender',
+      navMemory: 'Minha memória',
+      modalTierDesc: 'Esta chama ficará acesa pelo tempo escolhido como sinal de memória e carinho, apoiando também o projeto.',
+      walletDisconnected: 'Carteira Gram não conectada',
+      walletConnected: (addr) => `Carteira Gram: ${addr}`,
+      walletConnectBtn: 'Conectar',
+      walletDisconnectBtn: 'Desconectar',
+      customStarsLabel: 'Quantidade de estrelas (a partir de 1)',
+      customGramLabel: 'Valor em Gram (a partir de 0.05)',
+      confirmStarsBtn: (n) => `Acender vela por ${n} ⭐`,
+      confirmGramBtn: (n) => `Acender vela por ${n} Gram`,
+      confirmGenericBtn: 'Acender vela',
+      confirmGramGenericBtn: 'Acender vela com Gram',
+      cancelBtn: 'Cancelar',
+      hintStarsDefault: 'O pagamento é feito em Telegram Stars (XTR) pela fatura segura do bot.',
+      hintStarsInvalid: 'Digite um número inteiro de estrelas de 1 a 100000 (por exemplo, 3).',
+      hintGramDefault: (addr) => `Transferência em Gram para ${addr} via TON Connect.`,
+      hintGramAmount: (n, addr) => `Transferência de ${n} Gram para ${addr} via TON Connect.`,
+      hintGramInvalid: 'Informe um valor em Gram a partir de 0.05 (por exemplo, 0.1).',
+      payConfirmWalletBtn: 'Confirme na carteira...',
+      payConfirmWalletHint: (n, addr) => `Assine a transferência de ${n} Gram para ${addr}.`,
+      payTonInitError: 'Não foi possível iniciar o TON Connect neste ambiente.',
+      payTonConnectPrompt: 'Conecte sua carteira Gram para enviar o pagamento...',
+      payTonNotConnected: 'Carteira não conectada — pagamento cancelado.',
+      payTonRejected: 'Transferência não confirmada ou cancelada na carteira.',
+      payOpeningInvoice: 'Abrindo fatura...',
+      payPreparingStars: 'Preparando pagamento com Telegram Stars...',
+      payInvoiceCreateError: 'Não foi possível criar a fatura de pagamento',
+      payStarsCancelled: 'Pagamento cancelado — a vela não foi acesa.',
+      payStarsIncomplete: 'Pagamento não concluído. Tente novamente.',
+      payStarsOpenedExternal: 'Fatura aberta. Volte ao app após pagar no Telegram.',
+      payErrorPrefix: (msg) => `Erro: ${msg}`,
+      postcardModalTitle: 'Cartão memorial',
+      postcardModalSub: 'Seu cartão está pronto para ver e compartilhar',
+      tapPreviewHint: 'Toque no cartão para abrir em tela cheia sem botões',
+      forwardTelegramBtn: 'Encaminhar no Telegram',
+      closeBtn: 'Fechar',
+      screenshotHint: 'No celular, a tela cheia facilita tirar uma captura de tela.',
+      cleanViewerCloseBtn: 'Voltar ao cartão',
+      deleteTitleBurning: 'Apagar vela?',
+      deleteTextBurning: (name) => `Tem certeza de que deseja apagar a vela «${name}»?`,
+      deleteConfirmBurning: 'Sim, apagar',
+      deleteCancelBurning: 'Deixar acesa',
+      deleteTitleExpired: 'Remover vela?',
+      deleteTextExpired: (name) => `Tem certeza de que deseja remover a vela «${name}»?`,
+      deleteConfirmExpired: 'Sim, remover',
+      deleteCancelExpired: 'Manter',
+      shareText: (purpose, name, note, url) => `🕯 Acendi uma vela em silêncio — ${purpose}\nPara: ${name}\n«${note}»\n\nAcenda sua vela: ${url}`,
+      sparks: [
+        'Maria · Luz e memória da mãe',
+        'Lucas · Pela saúde dos entes queridos',
+        'Helena · Gratidão pelo dia de hoje',
+        'Rafael · Lembramos e amamos',
+        'Ana · Força e paz para a família',
+        'João · Luz e memória'
+      ]
+    },
+    de: {
+      pageTitle: 'Licht der Erinnerung — Ein stiller Ort der Wärme',
+      brandTitle: 'Licht der Erinnerung',
+      soundSilence: 'Stille',
+      soundCandle: 'Kerze',
+      liveCounterHtml: (n) => `Gerade brennen in der Nähe: <strong id="onlineCount">${n}</strong> Kerzen`,
+      heroTitle: 'Ein stiller Ort für Erinnerung und Wärme',
+      heroSub: 'Entzünde eine symbolische Kerze im Gedenken an geliebte Menschen, für Gesundheit oder aus Dankbarkeit.',
+      homeLightBtn: 'Kerze anzünden',
+      createTitle: 'Kerze anzünden',
+      createSub: 'Wähle deine Intention und die Brenndauer',
+      labelPurpose: 'Intention',
+      purposeMemory: 'Stilles Gedenken',
+      purposeHealth: 'Gesundheit & Kraft',
+      purposeGratitude: 'Dankbarkeit',
+      purposeCustom: 'Eigener Gedanke',
+      customPurposeFallback: 'Mein stiller Gedanke',
+      customPurposePlaceholder: 'Zum Beispiel: Gute Heimkehr oder ruhiger Schlaf',
+      labelName: 'Name (optional)',
+      namePlaceholder: 'Zum Beispiel: Oma Anna oder liebe Menschen',
+      labelNote: 'Kurzer Gedanke oder Wunsch',
+      notePlaceholder: 'Unvergessen, geliebt und in Dankbarkeit...',
+      defaultCandleName: 'Stilles Licht für mich',
+      defaultCandleNote: 'Möge dein Herz Wärme, Frieden und helle Erinnerung bewahren.',
+      labelFormat: 'Format & Dauer',
+      tierFreeTitle: 'Stille Flamme · 3 Stunden',
+      tierFreeDesc: 'Sanftes Brennen in der Stille',
+      tierFreePrice: 'Kostenlos',
+      tierHalfdayTitle: 'Helle Flamme · 12 Stunden',
+      tierHalfdayDesc: 'Brennt einen halben Tag · Beitrag ab 1 ⭐ oder 0.05 Gram',
+      tierHalfdayPrice: 'ab 1 ⭐ / 0.1 Gram',
+      tierDayTitle: 'Ein Tag Licht · 24 Stunden',
+      tierDayDesc: 'Brennt einen ganzen Tag · Projektunterstützung',
+      tierWeekBadge: 'Beliebt',
+      tierWeekTitle: 'Eine Woche Licht · 7 Tage',
+      tierWeekDesc: 'Durchgehende Wärme · Projektunterstützung',
+      tierMonthTitle: 'Ein Monat Licht · 30 Tage',
+      tierMonthDesc: 'Lang brennende Kerze · Unterstützung des Autors',
+      igniteFree: 'Kerze kostenlos anzünden',
+      igniteCustom: 'Betrag wählen (ab 1 ⭐ oder 0.05 Gram)',
+      ignitePaid: (stars, ton) => `Kerze anzünden (${stars} ⭐ / ${ton} Gram)`,
+      timerRemainingDays: (d, hh, mm) => `Brennt noch: ${d}T ${hh}:${mm}`,
+      timerRemainingTime: (hh, mm, ss) => `Brennt noch: ${hh}:${mm}:${ss}`,
+      timerExpired: 'Die Kerze ist leise heruntergebrannt',
+      postcardBtn: 'Erinnerungskarte öffnen ✨',
+      shareBurningBtn: 'An einen lieben Menschen in Telegram senden',
+      blowOutBtn: 'Diese Kerze auspusten',
+      startFreshBtn: 'Neue Kerze anzünden',
+      removeExpiredBtn: 'Kerze entfernen',
+      memoryTitle: 'Meine Erinnerung',
+      memorySub: 'Deine angezündeten Kerzen und gespeicherten Daten',
+      memoryEmptyHtml: 'Hier erscheinen deine Kerzen.<br>Zünde deine erste an — sie bleibt in Erinnerung.',
+      statusBurning: 'Brennt 🕯',
+      statusEnded: 'In Erinnerung',
+      navHome: 'Licht',
+      navCreate: 'Anzünden',
+      navMemory: 'Erinnerung',
+      modalTierDesc: 'Diese Flamme brennt leise für die gewählte Zeit als Zeichen von Erinnerung und Wärme und unterstützt das Projekt.',
+      walletDisconnected: 'Gram-Wallet nicht verbunden',
+      walletConnected: (addr) => `Gram-Wallet: ${addr}`,
+      walletConnectBtn: 'Verbinden',
+      walletDisconnectBtn: 'Trennen',
+      customStarsLabel: 'Anzahl der Sterne (ab 1)',
+      customGramLabel: 'Betrag in Gram (ab 0.05)',
+      confirmStarsBtn: (n) => `Kerze anzünden für ${n} ⭐`,
+      confirmGramBtn: (n) => `Kerze anzünden für ${n} Gram`,
+      confirmGenericBtn: 'Kerze anzünden',
+      confirmGramGenericBtn: 'Kerze mit Gram anzünden',
+      cancelBtn: 'Abbrechen',
+      hintStarsDefault: 'Die Zahlung erfolgt in Telegram Stars (XTR) über die sichere Bot-Rechnung.',
+      hintStarsInvalid: 'Bitte eine ganze Zahl von 1 bis 100000 eingeben (z. B. 3).',
+      hintGramDefault: (addr) => `Gram-Überweisung an ${addr} über TON Connect.`,
+      hintGramAmount: (n, addr) => `Überweisung von ${n} Gram an ${addr} über TON Connect.`,
+      hintGramInvalid: 'Bitte einen Gram-Betrag ab 0.05 eingeben (z. B. 0.1).',
+      payConfirmWalletBtn: 'In der Wallet bestätigen...',
+      payConfirmWalletHint: (n, addr) => `Bestätige die Überweisung von ${n} Gram an ${addr}.`,
+      payTonInitError: 'TON Connect konnte in dieser Umgebung nicht gestartet werden.',
+      payTonConnectPrompt: 'Verbinde deine Gram-Wallet, um zu bezahlen...',
+      payTonNotConnected: 'Wallet nicht verbunden — Zahlung abgebrochen.',
+      payTonRejected: 'Überweisung nicht bestätigt oder in der Wallet abgebrochen.',
+      payOpeningInvoice: 'Rechnung wird geöffnet...',
+      payPreparingStars: 'Telegram-Stars-Zahlung wird vorbereitet...',
+      payInvoiceCreateError: 'Zahlungsrechnung konnte nicht erstellt werden',
+      payStarsCancelled: 'Zahlung abgebrochen — die Kerze wurde nicht angezündet.',
+      payStarsIncomplete: 'Zahlung nicht abgeschlossen. Bitte erneut versuchen.',
+      payStarsOpenedExternal: 'Rechnung geöffnet. Kehre nach der Zahlung in Telegram zur App zurück.',
+      payErrorPrefix: (msg) => `Fehler: ${msg}`,
+      postcardModalTitle: 'Erinnerungskarte',
+      postcardModalSub: 'Deine Karte ist bereit zum Ansehen und Teilen',
+      tapPreviewHint: 'Tippe auf die Karte für die Vollbildansicht ohne Tasten',
+      forwardTelegramBtn: 'In Telegram weiterleiten',
+      closeBtn: 'Schließen',
+      screenshotHint: 'Auf dem Smartphone lässt sich im Vollbild leicht ein Screenshot machen.',
+      cleanViewerCloseBtn: 'Zurück zur Karte',
+      deleteTitleBurning: 'Kerze auspusten?',
+      deleteTextBurning: (name) => `Möchtest du die Kerze „${name}“ wirklich auspusten?`,
+      deleteConfirmBurning: 'Ja, auspusten',
+      deleteCancelBurning: 'Weiterbrennen lassen',
+      deleteTitleExpired: 'Kerze entfernen?',
+      deleteTextExpired: (name) => `Möchtest du die Kerze „${name}“ wirklich entfernen?`,
+      deleteConfirmExpired: 'Ja, entfernen',
+      deleteCancelExpired: 'Behalten',
+      shareText: (purpose, name, note, url) => `🕯 Ich habe in der Stille eine Kerze angezündet — ${purpose}\nFür: ${name}\n«${note}»\n\nEigene Kerze anzünden: ${url}`,
+      sparks: [
+        'Maria · Stilles Gedenken an Mama',
+        'Alexander · Für die Gesundheit der Liebsten',
+        'Elena · Dankbarkeit für diesen Tag',
+        'Thomas · Unvergessen und geliebt',
+        'Anna · Kraft und Frieden für die Familie',
+        'Lukas · Helle Erinnerung'
+      ]
+    },
+    fr: {
+      pageTitle: 'Lumière de Mémoire — Un coin paisible de chaleur',
+      brandTitle: 'Lumière de Mémoire',
+      soundSilence: 'Silence',
+      soundCandle: 'Bougie',
+      liveCounterHtml: (n) => `Allumées près d’ici : <strong id="onlineCount">${n}</strong> bougies`,
+      heroTitle: 'Un lieu paisible pour la mémoire et la chaleur',
+      heroSub: 'Allumez une bougie symbolique en mémoire de vos proches, pour la santé ou en signe de gratitude.',
+      homeLightBtn: 'Allumer une bougie',
+      createTitle: 'Allumer une bougie',
+      createSub: 'Choisissez votre intention et la durée',
+      labelPurpose: 'Intention',
+      purposeMemory: 'Douce mémoire',
+      purposeHealth: 'Santé et force',
+      purposeGratitude: 'Gratitude',
+      purposeCustom: 'Sens personnel',
+      customPurposeFallback: 'Mon intention silencieuse',
+      customPurposePlaceholder: 'Par exemple : Bon retour à la maison ou sommeil paisible',
+      labelName: 'Nom (facultatif)',
+      namePlaceholder: 'Par exemple : Grand-mère Anne ou mes proches',
+      labelNote: 'Courte pensée ou souhait',
+      notePlaceholder: 'Nous nous souvenons, aimons et remercions...',
+      defaultCandleName: 'Douce lumière pour moi',
+      defaultCandleNote: 'Que le cœur garde chaleur, paix et lumineux souvenir.',
+      labelFormat: 'Format et durée',
+      tierFreeTitle: 'Flamme paisible · 3 heures',
+      tierFreeDesc: 'Brûle doucement dans le calme',
+      tierFreePrice: 'Gratuit',
+      tierHalfdayTitle: 'Flamme vive · 12 heures',
+      tierHalfdayDesc: 'Brûle une demi-journée · Contribution dès 1 ⭐ ou 0.05 Gram',
+      tierHalfdayPrice: 'dès 1 ⭐ / 0.1 Gram',
+      tierDayTitle: 'Un jour de lumière · 24 heures',
+      tierDayDesc: 'Brûle toute une journée · Soutien au projet',
+      tierWeekBadge: 'Choix fréquent',
+      tierWeekTitle: 'Semaine de lumière · 7 jours',
+      tierWeekDesc: 'Chaleur continue · Soutien au projet',
+      tierMonthTitle: 'Mois de lumière · 30 jours',
+      tierMonthDesc: 'Bougie durable · Soutien à l’auteur',
+      igniteFree: 'Allumer la bougie gratuitement',
+      igniteCustom: 'Indiquer le montant (dès 1 ⭐ ou 0.05 Gram)',
+      ignitePaid: (stars, ton) => `Allumer la bougie (${stars} ⭐ / ${ton} Gram)`,
+      timerRemainingDays: (d, hh, mm) => `Brûle encore : ${d}j ${hh}:${mm}`,
+      timerRemainingTime: (hh, mm, ss) => `Brûle encore : ${hh}:${mm}:${ss}`,
+      timerExpired: 'La bougie s’est doucement consumée',
+      postcardBtn: 'Ouvrir la carte souvenir ✨',
+      shareBurningBtn: 'Envoyer à un proche sur Telegram',
+      blowOutBtn: 'Souffler cette bougie',
+      startFreshBtn: 'Allumer une nouvelle bougie',
+      removeExpiredBtn: 'Retirer la bougie',
+      memoryTitle: 'Ma mémoire',
+      memorySub: 'Vos bougies allumées et dates enregistrées',
+      memoryEmptyHtml: 'Vos bougies apparaîtront ici.<br>Allumez la première — elle restera en mémoire.',
+      statusBurning: 'Allumée 🕯',
+      statusEnded: 'En mémoire',
+      navHome: 'Lumière',
+      navCreate: 'Allumer',
+      navMemory: 'Ma mémoire',
+      modalTierDesc: 'Cette flamme brûlera paisiblement pendant la durée choisie en signe de mémoire et de chaleur, tout en soutenant le projet.',
+      walletDisconnected: 'Portefeuille Gram non connecté',
+      walletConnected: (addr) => `Portefeuille Gram : ${addr}`,
+      walletConnectBtn: 'Connecter',
+      walletDisconnectBtn: 'Déconnecter',
+      customStarsLabel: 'Nombre d’étoiles (dès 1)',
+      customGramLabel: 'Montant en Gram (dès 0.05)',
+      confirmStarsBtn: (n) => `Allumer pour ${n} ⭐`,
+      confirmGramBtn: (n) => `Allumer pour ${n} Gram`,
+      confirmGenericBtn: 'Allumer la bougie',
+      confirmGramGenericBtn: 'Allumer avec Gram',
+      cancelBtn: 'Annuler',
+      hintStarsDefault: 'Le paiement s’effectue en Telegram Stars (XTR) via la facture sécurisée du bot.',
+      hintStarsInvalid: 'Entrez un nombre entier d’étoiles entre 1 et 100000 (par exemple, 3).',
+      hintGramDefault: (addr) => `Transfert en Gram vers ${addr} via TON Connect.`,
+      hintGramAmount: (n, addr) => `Transfert de ${n} Gram vers ${addr} via TON Connect.`,
+      hintGramInvalid: 'Indiquez un montant en Gram dès 0.05 (par exemple, 0.1).',
+      payConfirmWalletBtn: 'Confirmez dans le portefeuille...',
+      payConfirmWalletHint: (n, addr) => `Signez le transfert de ${n} Gram vers ${addr}.`,
+      payTonInitError: 'Impossible d’initialiser TON Connect dans cet environnement.',
+      payTonConnectPrompt: 'Connectez votre portefeuille Gram pour effectuer le paiement...',
+      payTonNotConnected: 'Portefeuille non connecté — paiement annulé.',
+      payTonRejected: 'Transfert non confirmé ou annulé dans le portefeuille.',
+      payOpeningInvoice: 'Ouverture de la facture...',
+      payPreparingStars: 'Préparation du paiement Telegram Stars...',
+      payInvoiceCreateError: 'Impossible de créer la facture de paiement',
+      payStarsCancelled: 'Paiement annulé — la bougie n’a pas été allumée.',
+      payStarsIncomplete: 'Paiement incomplet. Veuillez réessayer.',
+      payStarsOpenedExternal: 'Facture ouverte. Revenez dans l’app après le paiement sur Telegram.',
+      payErrorPrefix: (msg) => `Erreur : ${msg}`,
+      postcardModalTitle: 'Carte souvenir',
+      postcardModalSub: 'Votre carte est prête à être vue et partagée',
+      tapPreviewHint: 'Touchez la carte pour l’afficher en plein écran sans boutons',
+      forwardTelegramBtn: 'Transférer sur Telegram',
+      closeBtn: 'Fermer',
+      screenshotHint: 'Sur mobile, le mode plein écran facilite la capture d’écran.',
+      cleanViewerCloseBtn: 'Retour à la carte',
+      deleteTitleBurning: 'Souffler la bougie ?',
+      deleteTextBurning: (name) => `Voulez-vous vraiment souffler la bougie « ${name} » ?`,
+      deleteConfirmBurning: 'Oui, souffler',
+      deleteCancelBurning: 'Laisser brûler',
+      deleteTitleExpired: 'Retirer la bougie ?',
+      deleteTextExpired: (name) => `Voulez-vous vraiment retirer la bougie « ${name} » ?`,
+      deleteConfirmExpired: 'Oui, retirer',
+      deleteCancelExpired: 'Garder',
+      shareText: (purpose, name, note, url) => `🕯 J’ai allumé une bougie en silence — ${purpose}\nPour : ${name}\n« ${note} »\n\nAllumer votre bougie : ${url}`,
+      sparks: [
+        'Marie · Douce mémoire de maman',
+        'Alexandre · Pour la santé des proches',
+        'Hélène · Gratitude pour cette journée',
+        'Nicolas · Nous nous souvenons et aimons',
+        'Anne · Force et paix pour la famille',
+        'Julien · Lumière et mémoire'
+      ]
+    },
+    pl: {
+      pageTitle: 'Światło Pamięci — Cichy zakątek ciepła',
+      brandTitle: 'Światło Pamięci',
+      soundSilence: 'Cisza',
+      soundCandle: 'Świeca',
+      liveCounterHtml: (n) => `Teraz obok płonie <strong id="onlineCount">${n}</strong> świec`,
+      heroTitle: 'Ciche miejsce dla pamięci i ciepła',
+      heroSub: 'Zapal symboliczną świecę ku pamięci bliskich, za zdrowie lub w geście wdzięczności.',
+      homeLightBtn: 'Zapal świecę',
+      createTitle: 'Zapal świecę',
+      createSub: 'Wybierz intencję i czas palenia',
+      labelPurpose: 'Intencja',
+      purposeMemory: 'Światła pamięć',
+      purposeHealth: 'Zdrowie i siła',
+      purposeGratitude: 'Wdzięczność',
+      purposeCustom: 'Własna myśl',
+      customPurposeFallback: 'Moja cicha intencja',
+      customPurposePlaceholder: 'Na przykład: Szczęśliwy powrót do domu lub spokojny sen',
+      labelName: 'Imię (opcjonalnie)',
+      namePlaceholder: 'Na przykład: Babcia Anna lub bliscy',
+      labelNote: 'Krótka myśl lub życzenie',
+      notePlaceholder: 'Pamiętamy, kochamy i dziękujemy...',
+      defaultCandleName: 'Ciche światło dla siebie',
+      defaultCandleNote: 'Niech w sercu gości ciepło, pokój i jasna pamięć.',
+      labelFormat: 'Format i czas',
+      tierFreeTitle: 'Cichy płomyk · 3 godziny',
+      tierFreeDesc: 'Spokojne palenie w ciszy',
+      tierFreePrice: 'Bezpłatnie',
+      tierHalfdayTitle: 'Jasny płomyk · 12 godzin',
+      tierHalfdayDesc: 'Pali się pół dnia · Dowolne wsparcie od 1 ⭐ lub 0.05 Gram',
+      tierHalfdayPrice: 'od 1 ⭐ / 0.1 Gram',
+      tierDayTitle: 'Doba światła · 24 godziny',
+      tierDayDesc: 'Pali się cały dzień · Wsparcie projektu',
+      tierWeekBadge: 'Częsty wybór',
+      tierWeekTitle: 'Tydzień światła · 7 dni',
+      tierWeekDesc: 'Nieprzerwane światło · Wsparcie projektu',
+      tierMonthTitle: 'Miesiąc światła · 30 dni',
+      tierMonthDesc: 'Trwała świeca · Wsparcie autora',
+      igniteFree: 'Zapal świecę bezpłatnie',
+      igniteCustom: 'Podaj kwotę (od 1 ⭐ lub 0.05 Gram)',
+      ignitePaid: (stars, ton) => `Zapal świecę (${stars} ⭐ / ${ton} Gram)`,
+      timerRemainingDays: (d, hh, mm) => `Płonie jeszcze: ${d} dni ${hh}:${mm}`,
+      timerRemainingTime: (hh, mm, ss) => `Płonie jeszcze: ${hh}:${mm}:${ss}`,
+      timerExpired: 'Świeca cicho dopaliła się',
+      postcardBtn: 'Otwórz kartkę pamiątkową ✨',
+      shareBurningBtn: 'Wyślij bliskiej osobie na Telegramie',
+      blowOutBtn: 'Zdmuchnij tę świecę',
+      startFreshBtn: 'Zapal nową świecę',
+      removeExpiredBtn: 'Usuń świecę',
+      memoryTitle: 'Moja pamięć',
+      memorySub: 'Twoje zapalone świece i zapisane daty',
+      memoryEmptyHtml: 'Tutaj pojawią się Twoje świece.<br>Zapal pierwszą — pozostanie w pamięci.',
+      statusBurning: 'Płonie 🕯',
+      statusEnded: 'W pamięci',
+      navHome: 'Światło',
+      navCreate: 'Zapal',
+      navMemory: 'Moja pamięć',
+      modalTierDesc: 'Ten płomyk będzie cicho płonął przez wybrany czas na znak pamięci i ciepła, wspierając również rozwój projektu.',
+      walletDisconnected: 'Portfel Gram niepodłączony',
+      walletConnected: (addr) => `Portfel Gram: ${addr}`,
+      walletConnectBtn: 'Połącz',
+      walletDisconnectBtn: 'Odłącz',
+      customStarsLabel: 'Liczba gwiazdek (od 1)',
+      customGramLabel: 'Kwota w Gram (od 0.05)',
+      confirmStarsBtn: (n) => `Zapal świecę za ${n} ⭐`,
+      confirmGramBtn: (n) => `Zapal świecę za ${n} Gram`,
+      confirmGenericBtn: 'Zapal świecę',
+      confirmGramGenericBtn: 'Zapal świecę za Gram',
+      cancelBtn: 'Anuluj',
+      hintStarsDefault: 'Płatność odbywa się w Telegram Stars (XTR) przez bezpieczny rachunek bota.',
+      hintStarsInvalid: 'Wpisz liczbę całkowitą gwiazdek od 1 do 100000 (np. 3).',
+      hintGramDefault: (addr) => `Przelew w Gram na portfel ${addr} przez TON Connect.`,
+      hintGramAmount: (n, addr) => `Przelew ${n} Gram na ${addr} przez TON Connect.`,
+      hintGramInvalid: 'Podaj kwotę w Gram od 0.05 (np. 0.1).',
+      payConfirmWalletBtn: 'Potwierdź w portfelu...',
+      payConfirmWalletHint: (n, addr) => `Podpisz przelew ${n} Gram na ${addr}.`,
+      payTonInitError: 'Nie udało się uruchomić TON Connect w tym środowisku.',
+      payTonConnectPrompt: 'Połącz portfel Gram, aby dokonać płatności...',
+      payTonNotConnected: 'Portfel niepodłączony — płatność anulowana.',
+      payTonRejected: 'Przelew nie został potwierdzony lub anulowano go w portfelu.',
+      payOpeningInvoice: 'Otwieranie rachunku...',
+      payPreparingStars: 'Przygotowywanie płatności Telegram Stars...',
+      payInvoiceCreateError: 'Nie udało się utworzyć rachunku płatności',
+      payStarsCancelled: 'Płatność anulowana — świeca nie została zapalona.',
+      payStarsIncomplete: 'Płatność nie została zakończona. Spróbuj ponownie.',
+      payStarsOpenedExternal: 'Rachunek otwarty. Wróć do aplikacji po opłaceniu w Telegramie.',
+      payErrorPrefix: (msg) => `Błąd: ${msg}`,
+      postcardModalTitle: 'Kartka pamiątkowa',
+      postcardModalSub: 'Twoja kartka jest gotowa do obejrzenia i wysłania',
+      tapPreviewHint: 'Dotknij kartki, aby otworzyć bez przycisków',
+      forwardTelegramBtn: 'Prześlij w Telegramie',
+      closeBtn: 'Zamknij',
+      screenshotHint: 'Na telefonie tryb pełnoekranowy ułatwia zrobienie zrzutu ekranu.',
+      cleanViewerCloseBtn: 'Powrót do kartki',
+      deleteTitleBurning: 'Zdmuchnąć świecę?',
+      deleteTextBurning: (name) => `Czy na pewno chcesz zdmuchnąć świecę „${name}”?`,
+      deleteConfirmBurning: 'Tak, zdmuchnij',
+      deleteCancelBurning: 'Niech płonie',
+      deleteTitleExpired: 'Usunąć świecę?',
+      deleteTextExpired: (name) => `Czy na pewno chcesz usunąć świecę „${name}”?`,
+      deleteConfirmExpired: 'Tak, usuń',
+      deleteCancelExpired: 'Zostaw',
+      shareText: (purpose, name, note, url) => `🕯 Zapaliłem świecę w ciszy — ${purpose}\nDla: ${name}\n«${note}»\n\nZapal własną świecę: ${url}`,
+      sparks: [
+        'Maria · Światła pamięć o mamie',
+        'Aleksander · Za zdrowie bliskich',
+        'Elena · Wdzięczność za dzisiejszy dzień',
+        'Piotr · Pamiętamy i kochamy',
+        'Anna · Siła i spokój dla rodziny',
+        'Marek · Światła pamięć'
+      ]
+    }
+  };
+
+  const PURPOSE_KEY_BY_LABEL = {
+    'Light memory': 'memory',
+    'Health & strength': 'health',
+    'Gratitude': 'gratitude',
+    'Светлая память': 'memory',
+    'Здоровье и сила': 'health',
+    'Благодарность': 'gratitude',
+    'Світла пам’ять': 'memory',
+    'Здоров’я і сила': 'health',
+    'Вдячність': 'gratitude',
+    'Luz y recuerdo': 'memory',
+    'Salud y fuerza': 'health',
+    'Gratitud': 'gratitude',
+    'Luz e memória': 'memory',
+    'Saúde e força': 'health',
+    'Gratidão': 'gratitude',
+    'Stilles Gedenken': 'memory',
+    'Gesundheit & Kraft': 'health',
+    'Dankbarkeit': 'gratitude',
+    'Douce mémoire': 'memory',
+    'Santé et force': 'health',
+    'Gratitude': 'gratitude',
+    'Światła pamięć': 'memory',
+    'Zdrowie i siła': 'health',
+    'Wdzięczność': 'gratitude'
+  };
+
+  const DEFAULT_NAMES_SET = new Set([
+    'Quiet light for myself',
+    'Тихий свет для себя',
+    'Тихе світло для себе',
+    'Luz tranquila para mí',
+    'Luz tranquila para mim',
+    'Stilles Licht für mich',
+    'Douce lumière pour moi',
+    'Ciche światło dla siebie'
+  ]);
+
+  const DEFAULT_NOTES_SET = new Set([
+    'May your heart hold warmth, peace, and light memory.',
+    'Пусть в сердце будет тепло, мир и светлая память.',
+    'Нехай у серці буде тепло, мир і світла пам’ять.',
+    'Que en el corazón haya calidez, paz y luz de recuerdo.',
+    'Que o coração guarde calor, paz e luz de memória.',
+    'Möge dein Herz Wärme, Frieden und helle Erinnerung bewahren.',
+    'Que le cœur garde chaleur, paix et lumineux souvenir.',
+    'Niech w sercu gości ciepło, pokój i jasna pamięć.'
+  ]);
+
+  function normalizeLangCode(raw) {
+    if (!raw) return null;
+    const base = String(raw).toLowerCase().trim().split(/[-_]/)[0];
+    if (base === 'ua') return 'uk';
+    if (base === 'sp') return 'es';
+    return SUPPORTED_LANGS.some(l => l.code === base) ? base : null;
+  }
+
+  function detectInitialLang() {
+    const saved = normalizeLangCode(localStorage.getItem(LANG_STORAGE_KEY));
+    if (saved) return saved;
+
+    try {
+      const tgLang = window.Telegram?.WebApp?.initDataUnsafe?.user?.language_code;
+      const matchedTg = normalizeLangCode(tgLang);
+      if (matchedTg) return matchedTg;
+    } catch (e) {}
+
+    try {
+      const navLang = navigator.language || (navigator.languages && navigator.languages[0]);
+      const matchedNav = normalizeLangCode(navLang);
+      if (matchedNav) return matchedNav;
+    } catch (e) {}
+
+    return 'en';
+  }
+
+  let currentLang = detectInitialLang();
+
+  function t() {
+    return I18N[currentLang] || I18N.en;
+  }
+
+  function getLocale() {
+    const found = SUPPORTED_LANGS.find(l => l.code === currentLang);
+    return found ? found.locale : 'en-US';
+  }
+
+  function getLocalizedPurpose(purposeKey, rawPurpose) {
+    const dict = t();
+    if (purposeKey === 'memory') return dict.purposeMemory;
+    if (purposeKey === 'health') return dict.purposeHealth;
+    if (purposeKey === 'gratitude') return dict.purposeGratitude;
+    const inferredKey = PURPOSE_KEY_BY_LABEL[rawPurpose];
+    if (inferredKey === 'memory') return dict.purposeMemory;
+    if (inferredKey === 'health') return dict.purposeHealth;
+    if (inferredKey === 'gratitude') return dict.purposeGratitude;
+    return rawPurpose || dict.purposeMemory;
+  }
+
+  function getLocalizedCandleFields(candle) {
+    const dict = t();
+    const purpose = getLocalizedPurpose(candle.purposeKey, candle.purpose);
+    const name = (candle.isDefaultName || DEFAULT_NAMES_SET.has(candle.name))
+      ? dict.defaultCandleName
+      : candle.name;
+    const note = (candle.isDefaultNote || DEFAULT_NOTES_SET.has(candle.note))
+      ? dict.defaultCandleNote
+      : candle.note;
+    return { purpose, name, note };
+  }
+
   const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
   if (tg) {
     tg.ready();
@@ -1075,6 +2205,7 @@
   }
 
   function updateTonWalletUI() {
+    const dict = t();
     const statusEl = document.getElementById('tonWalletStatus');
     const actionBtn = document.getElementById('tonWalletActionBtn');
     if (!statusEl || !actionBtn) return;
@@ -1086,11 +2217,11 @@
       : null;
 
     if (friendlyAddr) {
-      statusEl.textContent = `Кошелёк Gram: ${formatShortAddress(friendlyAddr)}`;
-      actionBtn.textContent = 'Отключить';
+      statusEl.textContent = dict.walletConnected(formatShortAddress(friendlyAddr));
+      actionBtn.textContent = dict.walletDisconnectBtn;
     } else {
-      statusEl.textContent = 'Кошелёк Gram не подключён';
-      actionBtn.textContent = 'Подключить';
+      statusEl.textContent = dict.walletDisconnected;
+      actionBtn.textContent = dict.walletConnectBtn;
     }
   }
 
@@ -1113,9 +2244,7 @@
         connectedTonWallet = wallet;
         updateTonWalletUI();
       });
-    } catch (e) {
-      // Игнорируем ошибку инициализации при недоступном манифесте в локальной среде
-    }
+    } catch (e) {}
   }
 
   async function handleTonWalletAction() {
@@ -1162,21 +2291,19 @@
         body: JSON.stringify(payload),
         keepalive: true
       });
-    } catch (e) {
-      // Ошибки аналитики не мешают работе приложения
-    }
+    } catch (e) {}
   }
 
-  let selectedPurpose = 'Светлая память';
+  let selectedPurposeKey = 'memory';
   let selectedTier = {
     tier: 'free',
     hours: 3,
     stars: 0,
     ton: 0,
     isCustom: false,
-    title: 'Тихий огонёк · 3 часа'
+    titleKey: 'tierFreeTitle'
   };
-  let paymentMethod = 'stars'; // 'stars' | 'ton'
+  let paymentMethod = 'stars';
   let deletedIds = new Set(JSON.parse(localStorage.getItem(DELETED_KEY) || '[]'));
   let candles = JSON.parse(localStorage.getItem(STORAGE_KEY) || localStorage.getItem('svet_candles') || '[]')
     .filter(c => c && c.id && !deletedIds.has(c.id));
@@ -1203,10 +2330,12 @@
   }
 
   function updateOnlineCounter() {
-    const countEl = document.getElementById('onlineCount');
-    if (!countEl) return;
     const activePersonal = candles.filter(c => c.expiresAt > Date.now()).length;
-    countEl.textContent = Math.max(96, getAmbientBaseCount() + activePersonal);
+    const total = Math.max(96, getAmbientBaseCount() + activePersonal);
+    const liveEl = document.getElementById('liveCounterText');
+    if (liveEl) {
+      liveEl.innerHTML = t().liveCounterHtml(total);
+    }
   }
 
   function startAmbientCounterPulse() {
@@ -1221,9 +2350,12 @@
   function compactCandleForCloud(item) {
     return {
       id: item.id,
+      purposeKey: item.purposeKey ? String(item.purposeKey).slice(0, 20) : (PURPOSE_KEY_BY_LABEL[item.purpose] || ''),
       purpose: String(item.purpose || '').slice(0, 60),
       name: String(item.name || '').slice(0, 60),
       note: String(item.note || '').slice(0, 120),
+      isDefaultName: Boolean(item.isDefaultName || DEFAULT_NAMES_SET.has(item.name)),
+      isDefaultNote: Boolean(item.isDefaultNote || DEFAULT_NOTES_SET.has(item.note)),
       hours: Number(item.hours) || 3,
       isPremium: Boolean(item.isPremium),
       createdAt: Number(item.createdAt) || Number(item.id) || Date.now(),
@@ -1280,8 +2412,16 @@
   function syncFromTelegramCloud() {
     if (!tg || !tg.CloudStorage) return;
 
-    tg.CloudStorage.getItems([STORAGE_KEY, DELETED_KEY], (err, values) => {
+    tg.CloudStorage.getItems([STORAGE_KEY, DELETED_KEY, LANG_STORAGE_KEY], (err, values) => {
       if (err) return;
+
+      if (values && values[LANG_STORAGE_KEY] && !localStorage.getItem(LANG_STORAGE_KEY)) {
+        const cloudLang = normalizeLangCode(values[LANG_STORAGE_KEY]);
+        if (cloudLang && cloudLang !== currentLang) {
+          localStorage.setItem(LANG_STORAGE_KEY, cloudLang);
+          applyLanguage(cloudLang, false);
+        }
+      }
 
       let cloudDeleted = [];
       try {
@@ -1316,6 +2456,9 @@
     const target = candles.find(c => c.id === id);
     if (!target) return;
 
+    const dict = t();
+    const localized = getLocalizedCandleFields(target);
+
     pendingDeleteId = id;
     const isExpired = target.expiresAt <= Date.now();
     const titleEl = document.getElementById('deleteConfirmTitle');
@@ -1324,15 +2467,15 @@
     const cancelBtn = document.getElementById('cancelDeleteBtn');
 
     if (isExpired) {
-      if (titleEl) titleEl.textContent = 'Убрать свечу?';
-      if (textEl) textEl.textContent = `Вы уверены, что хотите убрать свечу «${target.name}»?`;
-      if (confirmBtn) confirmBtn.textContent = 'Да, убрать';
-      if (cancelBtn) cancelBtn.textContent = 'Оставить';
+      if (titleEl) titleEl.textContent = dict.deleteTitleExpired;
+      if (textEl) textEl.textContent = dict.deleteTextExpired(localized.name);
+      if (confirmBtn) confirmBtn.textContent = dict.deleteConfirmExpired;
+      if (cancelBtn) cancelBtn.textContent = dict.deleteCancelExpired;
     } else {
-      if (titleEl) titleEl.textContent = 'Задуть свечу?';
-      if (textEl) textEl.textContent = `Вы уверены, что хотите задуть свечу «${target.name}»?`;
-      if (confirmBtn) confirmBtn.textContent = 'Да, задуть свечу';
-      if (cancelBtn) cancelBtn.textContent = 'Пусть горит';
+      if (titleEl) titleEl.textContent = dict.deleteTitleBurning;
+      if (textEl) textEl.textContent = dict.deleteTextBurning(localized.name);
+      if (confirmBtn) confirmBtn.textContent = dict.deleteConfirmBurning;
+      if (cancelBtn) cancelBtn.textContent = dict.deleteCancelBurning;
     }
 
     haptic('light');
@@ -1367,13 +2510,13 @@
     }
   }
 
-  const communitySparks = [
-    { x: 16, y: 24, text: 'Мария · Светлая память о маме' },
-    { x: 80, y: 20, text: 'Алексей · За здоровье близких' },
-    { x: 12, y: 58, text: 'Елена · Благодарность за прожитый день' },
-    { x: 84, y: 54, text: 'Дмитрий · Помним и любим' },
-    { x: 25, y: 76, text: 'Анна · Сил и спокойствия семье' },
-    { x: 74, y: 75, text: 'Игорь · Светлая память' }
+  const communitySparksCoords = [
+    { x: 16, y: 24 },
+    { x: 80, y: 20 },
+    { x: 12, y: 58 },
+    { x: 84, y: 54 },
+    { x: 25, y: 76 },
+    { x: 74, y: 75 }
   ];
 
   function drawSmolderingCandle(ctx, canvas, t, scale) {
@@ -1381,7 +2524,6 @@
     const cx = canvas.width / 2;
     const baseY = canvas.height * 0.77;
 
-    // Едва заметное тёплое свечение тлеющего кончика
     const emberGlow = ctx.createRadialGradient(cx, baseY - 8 * scale, 1, cx, baseY - 8 * scale, 13 * scale);
     emberGlow.addColorStop(0, 'rgba(225, 102, 42, 0.24)');
     emberGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
@@ -1390,7 +2532,6 @@
     ctx.arc(cx, baseY - 8 * scale, 13 * scale, 0, Math.PI * 2);
     ctx.fill();
 
-    // Оплывшая, заметно укороченная свеча
     const candleW = 38 * scale;
     const candleH = 38 * scale;
     const candleGrad = ctx.createLinearGradient(cx - candleW / 2, baseY, cx + candleW / 2, baseY);
@@ -1403,14 +2544,12 @@
     ctx.roundRect(cx - candleW / 2, baseY, candleW, candleH, [8, 8, 3, 3]);
     ctx.fill();
 
-    // Мягкие натёки воска по краю
     ctx.fillStyle = 'rgba(222, 211, 194, 0.72)';
     ctx.beginPath();
     ctx.roundRect(cx - candleW * 0.34, baseY, 5 * scale, 18 * scale, 3);
     ctx.roundRect(cx + candleW * 0.16, baseY, 4 * scale, 13 * scale, 2);
     ctx.fill();
 
-    // Тлеющий фитилёк
     const wickTipX = cx + 1.5 * scale;
     const wickTipY = baseY - 8 * scale;
     ctx.strokeStyle = '#3b322c';
@@ -1426,7 +2565,6 @@
     ctx.arc(wickTipX, wickTipY, 1.8 * scale, 0, Math.PI * 2);
     ctx.fill();
 
-    // Плавная волнистая струйка дыма (три переплетающихся полупрозрачных шлейфа)
     const smokeHeight = 112 * scale;
     const streams = [
       { phaseOffset: 0, amp: 8.5, freq: 0.055, width: 5.5, alpha: 0.22, drift: 4 },
@@ -1557,9 +2695,11 @@
   function renderCommunitySparks() {
     const container = document.getElementById('ambientLights');
     const tooltip = document.getElementById('sparkTooltip');
+    const sparksTexts = t().sparks;
     container.innerHTML = '';
+    tooltip.classList.remove('visible');
 
-    communitySparks.forEach((s, idx) => {
+    communitySparksCoords.forEach((s, idx) => {
       const dot = document.createElement('div');
       dot.className = 'mini-spark';
       dot.style.left = s.x + '%';
@@ -1567,7 +2707,7 @@
       dot.style.animationDelay = (idx * 0.6) + 's';
       dot.onclick = () => {
         haptic('light');
-        tooltip.textContent = s.text;
+        tooltip.textContent = sparksTexts[idx] || '';
         tooltip.classList.add('visible');
         clearTimeout(tooltip._hideTimer);
         tooltip._hideTimer = setTimeout(() => tooltip.classList.remove('visible'), 2800);
@@ -1576,7 +2716,6 @@
     });
   }
 
-  // Тихий звук свечи: приглушённое дыхание пламени и редкое мягкое потрескивание воска
   let audioCtx = null;
   let isSoundOn = false;
   let masterGain = null;
@@ -1658,6 +2797,7 @@
     const btn = document.getElementById('soundToggle');
     const icon = document.getElementById('soundIcon');
     const label = document.getElementById('soundLabel');
+    const dict = t();
 
     if (!isSoundOn) {
       if (!audioCtx) {
@@ -1672,7 +2812,7 @@
       isSoundOn = true;
       btn.classList.add('active');
       icon.textContent = '🔊';
-      label.textContent = 'Свеча';
+      label.textContent = dict.soundCandle;
     } else {
       if (audioCtx && masterGain) {
         masterGain.gain.cancelScheduledValues(audioCtx.currentTime);
@@ -1686,7 +2826,7 @@
       isSoundOn = false;
       btn.classList.remove('active');
       icon.textContent = '🔇';
-      label.textContent = 'Тишина';
+      label.textContent = dict.soundSilence;
     }
     haptic('light');
   }
@@ -1712,11 +2852,11 @@
     chip.onclick = () => {
       document.querySelectorAll('#purposeChips .chip').forEach(c => c.classList.remove('selected'));
       chip.classList.add('selected');
-      selectedPurpose = chip.dataset.val;
+      selectedPurposeKey = chip.dataset.purposeKey || 'memory';
 
       const customBox = document.getElementById('customPurposeBox');
       const customInput = document.getElementById('customPurposeInput');
-      if (selectedPurpose === '__custom__') {
+      if (selectedPurposeKey === 'custom') {
         customBox.classList.add('visible');
         customInput.focus();
       } else {
@@ -1725,6 +2865,19 @@
       haptic('light');
     };
   });
+
+  function updateIgniteButtonText() {
+    const dict = t();
+    const btn = document.getElementById('igniteBtn');
+    if (!btn) return;
+    if (selectedTier.stars === 0 && !selectedTier.isCustom) {
+      btn.textContent = dict.igniteFree;
+    } else if (selectedTier.isCustom) {
+      btn.textContent = dict.igniteCustom;
+    } else {
+      btn.textContent = dict.ignitePaid(selectedTier.stars, selectedTier.ton);
+    }
+  }
 
   document.querySelectorAll('#tiersList .tier-card').forEach(card => {
     card.onclick = () => {
@@ -1735,6 +2888,13 @@
       const isCustom = rawStars === 'custom' || rawTon === 'custom';
       const stars = rawStars === 'custom' ? 3 : Number(rawStars);
       const ton = rawTon === 'custom' ? 0.1 : Number(rawTon);
+      const titleKeyMap = {
+        free: 'tierFreeTitle',
+        halfday: 'tierHalfdayTitle',
+        day: 'tierDayTitle',
+        week: 'tierWeekTitle',
+        month: 'tierMonthTitle'
+      };
 
       selectedTier = {
         tier: card.dataset.tier,
@@ -1742,16 +2902,9 @@
         stars,
         ton,
         isCustom,
-        title: card.querySelector('h4').textContent
+        titleKey: titleKeyMap[card.dataset.tier] || 'tierFreeTitle'
       };
-      const btn = document.getElementById('igniteBtn');
-      if (stars === 0 && !isCustom) {
-        btn.textContent = 'Зажечь свечу бесплатно';
-      } else if (isCustom) {
-        btn.textContent = 'Указать сумму (от 1 ⭐ или 0.05 Gram)';
-      } else {
-        btn.textContent = `Зажечь свечу (${stars} ⭐ / ${ton} Gram)`;
-      }
+      updateIgniteButtonText();
       haptic('light');
     };
   });
@@ -1777,6 +2930,7 @@
 
   function selectPaymentMethod(method) {
     paymentMethod = method;
+    const dict = t();
     const starsBtn = document.getElementById('methodStarsBtn');
     const tonBtn = document.getElementById('methodTonBtn');
     const tonBox = document.getElementById('tonWalletBox');
@@ -1794,7 +2948,7 @@
       updateTonWalletUI();
       if (selectedTier.isCustom) {
         customBox.classList.add('visible');
-        customLabel.textContent = 'Сумма в Gram (от 0.05)';
+        customLabel.textContent = dict.customGramLabel;
         customInput.step = '0.05';
         customInput.min = '0.05';
         const currentNum = Number(String(customInput.value).replace(',', '.'));
@@ -1804,11 +2958,11 @@
       } else {
         customBox.classList.remove('visible');
       }
-      hint.textContent = `Перевод в Gram на кошелёк ${formatShortAddress(TON_RECEIVER_ADDRESS)} через TON Connect.`;
+      hint.textContent = dict.hintGramDefault(formatShortAddress(TON_RECEIVER_ADDRESS));
     } else {
       if (selectedTier.isCustom) {
         customBox.classList.add('visible');
-        customLabel.textContent = 'Количество звёзд (от 1)';
+        customLabel.textContent = dict.customStarsLabel;
         customInput.step = '1';
         customInput.min = '1';
         const currentNum = Number(String(customInput.value).replace(',', '.'));
@@ -1818,7 +2972,7 @@
       } else {
         customBox.classList.remove('visible');
       }
-      hint.textContent = 'Оплата проходит в Telegram Stars (XTR) через защищённый счёт бота.';
+      hint.textContent = dict.hintStarsDefault;
     }
 
     updateCustomAmountButton();
@@ -1826,6 +2980,7 @@
   }
 
   function updateCustomAmountButton() {
+    const dict = t();
     const btn = document.getElementById('confirmStarsBtn');
     const hint = document.getElementById('starsStatusHint');
 
@@ -1833,14 +2988,14 @@
       if (selectedTier.isCustom) {
         const tonVal = getCustomTonValue();
         if (tonVal === null) {
-          btn.textContent = 'Зажечь свечу в Gram';
-          hint.textContent = 'Укажите сумму в Gram от 0.05 (например, 0.1).';
+          btn.textContent = dict.confirmGramGenericBtn;
+          hint.textContent = dict.hintGramInvalid;
         } else {
-          btn.textContent = `Зажечь свечу за ${tonVal} Gram`;
-          hint.textContent = `Перевод ${tonVal} Gram на ${formatShortAddress(TON_RECEIVER_ADDRESS)} через TON Connect.`;
+          btn.textContent = dict.confirmGramBtn(tonVal);
+          hint.textContent = dict.hintGramAmount(tonVal, formatShortAddress(TON_RECEIVER_ADDRESS));
         }
       } else {
-        btn.textContent = `Зажечь свечу за ${selectedTier.ton} Gram`;
+        btn.textContent = dict.confirmGramBtn(selectedTier.ton);
       }
       return;
     }
@@ -1848,14 +3003,14 @@
     if (selectedTier.isCustom) {
       const val = getCustomStarsValue();
       if (val === null) {
-        btn.textContent = 'Зажечь свечу';
-        hint.textContent = 'Введите целое число звёзд от 1 до 100000 (например, 3).';
+        btn.textContent = dict.confirmGenericBtn;
+        hint.textContent = dict.hintStarsInvalid;
       } else {
-        btn.textContent = `Зажечь свечу за ${val} ⭐`;
-        hint.textContent = 'Оплата проходит в Telegram Stars (XTR) через защищённый счёт бота.';
+        btn.textContent = dict.confirmStarsBtn(val);
+        hint.textContent = dict.hintStarsDefault;
       }
     } else {
-      btn.textContent = `Зажечь свечу за ${selectedTier.stars} ⭐`;
+      btn.textContent = dict.confirmStarsBtn(selectedTier.stars);
     }
   }
 
@@ -1865,7 +3020,7 @@
       trackEvent('ignite_free', 'free');
       createAndOpenCandle(false, false);
     } else {
-      document.getElementById('modalTierTitle').textContent = selectedTier.title;
+      document.getElementById('modalTierTitle').textContent = t()[selectedTier.titleKey] || t().tierWeekTitle;
       const btn = document.getElementById('confirmStarsBtn');
       btn.disabled = false;
       selectPaymentMethod(paymentMethod);
@@ -1877,6 +3032,7 @@
     if (isPayingStars) return;
     haptic('heavy');
 
+    const dict = t();
     const btn = document.getElementById('confirmStarsBtn');
     const hint = document.getElementById('starsStatusHint');
 
@@ -1884,7 +3040,7 @@
     if (selectedTier.isCustom) {
       const customTon = getCustomTonValue();
       if (customTon === null) {
-        hint.textContent = 'Укажите корректную сумму в Gram от 0.05 (например, 0.1).';
+        hint.textContent = dict.hintGramInvalid;
         return;
       }
       payableTon = customTon;
@@ -1892,17 +3048,17 @@
 
     if (!tonConnectUI) initTonConnect();
     if (!tonConnectUI) {
-      hint.textContent = 'TON Connect не удалось инициализировать в этом окружении.';
+      hint.textContent = dict.payTonInitError;
       return;
     }
 
     if (!connectedTonWallet) {
-      hint.textContent = 'Подключите кошелёк Gram, чтобы отправить оплату...';
+      hint.textContent = dict.payTonConnectPrompt;
       try {
         await tonConnectUI.openModal();
       } catch (e) {}
       if (!tonConnectUI.wallet) {
-        hint.textContent = 'Кошелёк не подключён — оплата отменена.';
+        hint.textContent = dict.payTonNotConnected;
         return;
       }
       connectedTonWallet = tonConnectUI.wallet;
@@ -1911,10 +3067,10 @@
 
     const nanoAmount = String(Math.round(payableTon * 1e9));
     isPayingStars = true;
-    const originalBtnText = `Зажечь свечу за ${payableTon} Gram`;
+    const originalBtnText = dict.confirmGramBtn(payableTon);
     btn.disabled = true;
-    btn.textContent = 'Подтвердите в кошельке...';
-    hint.textContent = `Подпишите перевод ${payableTon} Gram на ${formatShortAddress(TON_RECEIVER_ADDRESS)}.`;
+    btn.textContent = dict.payConfirmWalletBtn;
+    hint.textContent = dict.payConfirmWalletHint(payableTon, formatShortAddress(TON_RECEIVER_ADDRESS));
 
     try {
       await tonConnectUI.sendTransaction({
@@ -1937,7 +3093,7 @@
       isPayingStars = false;
       btn.disabled = false;
       btn.textContent = originalBtnText;
-      hint.textContent = 'Перевод не подтверждён или отменён в кошельке.';
+      hint.textContent = dict.payTonRejected;
     }
   }
 
@@ -1952,6 +3108,7 @@
     if (isPayingStars) return;
     haptic('heavy');
 
+    const dict = t();
     const btn = document.getElementById('confirmStarsBtn');
     const hint = document.getElementById('starsStatusHint');
 
@@ -1959,17 +3116,17 @@
     if (selectedTier.isCustom) {
       const customVal = getCustomStarsValue();
       if (customVal === null) {
-        hint.textContent = 'Укажите корректное число звёзд от 1 (например, 3).';
+        hint.textContent = dict.hintStarsInvalid;
         return;
       }
       payableStars = customVal;
     }
 
     isPayingStars = true;
-    const originalBtnText = `Зажечь свечу за ${payableStars} ⭐`;
+    const originalBtnText = dict.confirmStarsBtn(payableStars);
     btn.disabled = true;
-    btn.textContent = 'Открываем счёт...';
-    hint.textContent = 'Подготавливаем оплату через Telegram Stars...';
+    btn.textContent = dict.payOpeningInvoice;
+    hint.textContent = dict.payPreparingStars;
 
     try {
       const requestBody = selectedTier.isCustom
@@ -1984,7 +3141,7 @@
       const data = await resp.json();
 
       if (!resp.ok || !data.ok || !data.invoiceLink) {
-        throw new Error(data.error || 'Не удалось создать счёт на оплату');
+        throw new Error(data.error || dict.payInvoiceCreateError);
       }
 
       if (tg && typeof tg.openInvoice === 'function') {
@@ -1997,9 +3154,9 @@
             closeModal('starsModal');
             createAndOpenCandle(true, false);
           } else if (status === 'cancelled') {
-            hint.textContent = 'Оплата отменена — свеча не зажжена.';
+            hint.textContent = dict.payStarsCancelled;
           } else {
-            hint.textContent = 'Оплата не завершена. Попробуйте ещё раз.';
+            hint.textContent = dict.payStarsIncomplete;
           }
         });
       } else {
@@ -2007,22 +3164,29 @@
         isPayingStars = false;
         btn.disabled = false;
         btn.textContent = originalBtnText;
-        hint.textContent = 'Счёт открыт. После оплаты в Telegram вернитесь в приложение.';
+        hint.textContent = dict.payStarsOpenedExternal;
       }
     } catch (err) {
       isPayingStars = false;
       btn.disabled = false;
       btn.textContent = originalBtnText;
-      hint.textContent = `Ошибка: ${err.message}`;
+      hint.textContent = dict.payErrorPrefix(err.message);
     }
   }
 
-  function resolvePurposeText() {
-    if (selectedPurpose === '__custom__') {
+  function resolvePurposeData() {
+    const dict = t();
+    if (selectedPurposeKey === 'custom') {
       const customVal = document.getElementById('customPurposeInput').value.trim();
-      return customVal || 'Мой тихий смысл';
+      return {
+        purposeKey: 'custom',
+        purposeText: customVal || dict.customPurposeFallback
+      };
     }
-    return selectedPurpose;
+    return {
+      purposeKey: selectedPurposeKey,
+      purposeText: getLocalizedPurpose(selectedPurposeKey, '')
+    };
   }
 
   function resetCreateForm() {
@@ -2033,7 +3197,7 @@
 
     const chips = document.querySelectorAll('#purposeChips .chip');
     chips.forEach((c, idx) => c.classList.toggle('selected', idx === 0));
-    selectedPurpose = 'Светлая память';
+    selectedPurposeKey = 'memory';
 
     const tiers = document.querySelectorAll('#tiersList .tier-card');
     tiers.forEach((card, idx) => card.classList.toggle('selected', idx === 0));
@@ -2043,9 +3207,9 @@
       stars: 0,
       ton: 0,
       isCustom: false,
-      title: 'Тихий огонёк · 3 часа'
+      titleKey: 'tierFreeTitle'
     };
-    document.getElementById('igniteBtn').textContent = 'Зажечь свечу бесплатно';
+    updateIgniteButtonText();
   }
 
   function startFreshCandle() {
@@ -2068,15 +3232,19 @@
   }
 
   function createAndOpenCandle(isPremium, autoOpenPostcard = false) {
-    const finalPurpose = resolvePurposeText();
+    const dict = t();
+    const { purposeKey, purposeText } = resolvePurposeData();
     const nameInput = document.getElementById('candleName').value.trim();
     const noteInput = document.getElementById('candleNote').value.trim();
 
     const candle = {
       id: Date.now(),
-      purpose: finalPurpose,
-      name: nameInput || 'Тихий свет для себя',
-      note: noteInput || 'Пусть в сердце будет тепло, мир и светлая память.',
+      purposeKey,
+      purpose: purposeText,
+      name: nameInput || dict.defaultCandleName,
+      note: noteInput || dict.defaultCandleNote,
+      isDefaultName: !nameInput,
+      isDefaultNote: !noteInput,
       hours: selectedTier.hours,
       isPremium,
       createdAt: Date.now(),
@@ -2095,12 +3263,13 @@
 
   function openCandleView(candle) {
     currentCandle = candle;
-    document.getElementById('viewPurpose').textContent = candle.purpose;
-    document.getElementById('viewName').textContent = candle.name;
-    document.getElementById('viewNote').textContent = `«${candle.note}»`;
+    const localized = getLocalizedCandleFields(candle);
+    document.getElementById('viewPurpose').textContent = localized.purpose;
+    document.getElementById('viewName').textContent = localized.name;
+    document.getElementById('viewNote').textContent = `«${localized.note}»`;
 
     const postcardBtn = document.getElementById('postcardBtn');
-    postcardBtn.textContent = 'Открыть памятную открытку ✨';
+    postcardBtn.textContent = t().postcardBtn;
 
     applyActiveCandleMode(candle.expiresAt <= Date.now());
     switchScreen('active');
@@ -2112,9 +3281,10 @@
     const timerEl = document.getElementById('activeTimer');
 
     function update() {
+      const dict = t();
       const diff = candle.expiresAt - Date.now();
       if (diff <= 0) {
-        timerEl.textContent = 'Свеча тихо догорела';
+        timerEl.textContent = dict.timerExpired;
         applyActiveCandleMode(true);
         clearInterval(timerInterval);
         updateOnlineCounter();
@@ -2129,8 +3299,8 @@
 
       const pad = n => String(n).padStart(2, '0');
       timerEl.textContent = days > 0
-        ? `Горит ещё: ${days} дн. ${pad(hrs)}:${pad(mins)}`
-        : `Горит ещё: ${pad(hrs)}:${pad(mins)}:${pad(secs)}`;
+        ? dict.timerRemainingDays(days, pad(hrs), pad(mins))
+        : dict.timerRemainingTime(pad(hrs), pad(mins), pad(secs));
     }
     update();
     timerInterval = setInterval(update, 1000);
@@ -2152,29 +3322,32 @@
 
   function renderMemoryList() {
     const list = document.getElementById('memoryList');
+    const dict = t();
     if (!candles.length) {
-      list.innerHTML = `<div class="empty-state">Здесь появятся ваши свечи.<br>Зажгите первую — она останется в памяти.</div>`;
+      list.innerHTML = `<div class="empty-state">${dict.memoryEmptyHtml}</div>`;
       return;
     }
 
     list.innerHTML = candles.map(c => {
       const active = c.expiresAt > Date.now();
-      const dateStr = new Date(c.createdAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+      const localized = getLocalizedCandleFields(c);
+      const dateStr = new Date(c.createdAt).toLocaleDateString(getLocale(), { day: 'numeric', month: 'long' });
+      const actionHint = active ? dict.blowOutBtn : dict.removeExpiredBtn;
       return `
         <div class="memory-item" onclick="openCandleById(${Number(c.id)})">
           <div class="memory-item-left">
-            <h4>${escapeHtml(c.name)}</h4>
-            <p>${escapeHtml(c.purpose)} · ${dateStr}</p>
+            <h4>${escapeHtml(localized.name)}</h4>
+            <p>${escapeHtml(localized.purpose)} · ${dateStr}</p>
           </div>
           <div class="memory-item-right">
             <span class="status-tag ${active ? 'status-burning' : 'status-ended'}">
-              ${active ? 'Горит 🕯' : 'В памяти'}
+              ${active ? dict.statusBurning : dict.statusEnded}
             </span>
             <button
               class="delete-icon-btn"
               type="button"
-              title="${active ? 'Задуть свечу' : 'Убрать свечу'}"
-              aria-label="${active ? 'Задуть свечу' : 'Убрать свечу'}"
+              title="${escapeHtml(actionHint)}"
+              aria-label="${escapeHtml(actionHint)}"
               onclick="requestDeleteCandle(${Number(c.id)}, event)"
             >✕</button>
           </div>
@@ -2198,6 +3371,9 @@
     if (!currentCandle) return;
     haptic('light');
     trackEvent('postcard_open');
+
+    const dict = t();
+    const localized = getLocalizedCandleFields(currentCandle);
 
     const c = document.createElement('canvas');
     c.width = 720;
@@ -2239,19 +3415,19 @@
 
     ctx.textAlign = 'center';
     ctx.fillStyle = '#f5c26b';
-    drawFittedCenteredText(ctx, currentCandle.purpose.toUpperCase(), 360, 540, 560, 22, 15, 'Inter, sans-serif', '500');
+    drawFittedCenteredText(ctx, localized.purpose.toUpperCase(), 360, 540, 560, 22, 15, 'Inter, sans-serif', '500');
 
     ctx.fillStyle = '#f5f1e8';
-    drawFittedCenteredText(ctx, currentCandle.name, 360, 610, 560, 48, 28, 'Georgia, serif', '600');
+    drawFittedCenteredText(ctx, localized.name, 360, 610, 560, 48, 28, 'Georgia, serif', '600');
 
     ctx.fillStyle = '#b8b2a6';
     ctx.font = 'italic 26px Georgia, serif';
-    wrapText(ctx, `«${currentCandle.note}»`, 360, 680, 540, 38);
+    wrapText(ctx, `«${localized.note}»`, 360, 680, 540, 38);
 
-    const dateStr = new Date(currentCandle.createdAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
+    const dateStr = new Date(currentCandle.createdAt).toLocaleDateString(getLocale(), { day: 'numeric', month: 'long', year: 'numeric' });
     ctx.fillStyle = 'rgba(245, 194, 107, 0.65)';
     ctx.font = '400 20px Inter, sans-serif';
-    ctx.fillText(`Свет Памяти · ${dateStr}`, 360, 875);
+    ctx.fillText(`${dict.brandTitle} · ${dateStr}`, 360, 875);
 
     const dataUrl = c.toDataURL('image/png');
     document.getElementById('postcardImg').src = dataUrl;
@@ -2290,7 +3466,8 @@
   function shareCandleText() {
     if (!currentCandle) return;
     haptic('light');
-    const text = `🕯 Зажёг свечу в тишине — ${currentCandle.purpose}\nДля: ${currentCandle.name}\n«${currentCandle.note}»\n\nЗажечь свою свечу: ${BOT_URL}`;
+    const localized = getLocalizedCandleFields(currentCandle);
+    const text = t().shareText(localized.purpose, localized.name, localized.note, BOT_URL);
     if (tg && tg.openTelegramLink) {
       tg.openTelegramLink(`https://t.me/share/url?text=${encodeURIComponent(text)}`);
     } else if (navigator.share) {
@@ -2304,11 +3481,161 @@
     document.getElementById(id).classList.remove('open');
   }
 
+  function renderLangMenu() {
+    const menu = document.getElementById('langMenu');
+    if (!menu) return;
+    menu.innerHTML = SUPPORTED_LANGS.map(lang => `
+      <button
+        type="button"
+        class="lang-option ${lang.code === currentLang ? 'active' : ''}"
+        onclick="selectLanguage('${lang.code}')"
+      >
+        <span>${lang.name}</span>
+        <span class="lang-option-code">${lang.badge}</span>
+      </button>
+    `).join('');
+  }
+
+  function toggleLangMenu(event) {
+    if (event) event.stopPropagation();
+    const menu = document.getElementById('langMenu');
+    const btn = document.getElementById('langBtn');
+    const isOpen = menu.classList.contains('open');
+    menu.classList.toggle('open', !isOpen);
+    btn.classList.toggle('open', !isOpen);
+    haptic('light');
+  }
+
+  function closeLangMenu() {
+    const menu = document.getElementById('langMenu');
+    const btn = document.getElementById('langBtn');
+    if (menu) menu.classList.remove('open');
+    if (btn) btn.classList.remove('open');
+  }
+
+  function selectLanguage(code) {
+    const normalized = normalizeLangCode(code) || 'en';
+    closeLangMenu();
+    applyLanguage(normalized, true);
+    haptic('light');
+  }
+
+  function applyLanguage(code, persist = true) {
+    currentLang = normalizeLangCode(code) || 'en';
+    const dict = t();
+    const langMeta = SUPPORTED_LANGS.find(l => l.code === currentLang) || SUPPORTED_LANGS[0];
+
+    document.documentElement.lang = currentLang;
+    document.title = dict.pageTitle;
+
+    if (persist) {
+      localStorage.setItem(LANG_STORAGE_KEY, currentLang);
+      if (tg && tg.CloudStorage) {
+        tg.CloudStorage.setItem(LANG_STORAGE_KEY, currentLang, () => {});
+      }
+    }
+
+    const langLabelEl = document.getElementById('currentLangLabel');
+    if (langLabelEl) langLabelEl.textContent = langMeta.badge;
+    renderLangMenu();
+
+    document.getElementById('brandTitle').textContent = dict.brandTitle;
+    document.getElementById('soundLabel').textContent = isSoundOn ? dict.soundCandle : dict.soundSilence;
+
+    updateOnlineCounter();
+    document.getElementById('heroTitle').textContent = dict.heroTitle;
+    document.getElementById('heroSub').textContent = dict.heroSub;
+    document.getElementById('homeLightBtn').textContent = dict.homeLightBtn;
+
+    document.getElementById('createTitle').textContent = dict.createTitle;
+    document.getElementById('createSub').textContent = dict.createSub;
+    document.getElementById('labelPurpose').textContent = dict.labelPurpose;
+
+    const purposeMap = {
+      memory: dict.purposeMemory,
+      health: dict.purposeHealth,
+      gratitude: dict.purposeGratitude,
+      custom: dict.purposeCustom
+    };
+    document.querySelectorAll('#purposeChips .chip').forEach(chip => {
+      const key = chip.dataset.purposeKey;
+      if (purposeMap[key]) chip.textContent = purposeMap[key];
+    });
+
+    document.getElementById('customPurposeInput').placeholder = dict.customPurposePlaceholder;
+    document.getElementById('labelName').textContent = dict.labelName;
+    document.getElementById('candleName').placeholder = dict.namePlaceholder;
+    document.getElementById('labelNote').textContent = dict.labelNote;
+    document.getElementById('candleNote').placeholder = dict.notePlaceholder;
+    document.getElementById('labelFormat').textContent = dict.labelFormat;
+
+    document.getElementById('tierFreeTitle').textContent = dict.tierFreeTitle;
+    document.getElementById('tierFreeDesc').textContent = dict.tierFreeDesc;
+    document.getElementById('tierFreePrice').textContent = dict.tierFreePrice;
+    document.getElementById('tierHalfdayTitle').textContent = dict.tierHalfdayTitle;
+    document.getElementById('tierHalfdayDesc').textContent = dict.tierHalfdayDesc;
+    document.getElementById('tierHalfdayPrice').textContent = dict.tierHalfdayPrice;
+    document.getElementById('tierDayTitle').textContent = dict.tierDayTitle;
+    document.getElementById('tierDayDesc').textContent = dict.tierDayDesc;
+    document.getElementById('tierWeekBadge').textContent = dict.tierWeekBadge;
+    document.getElementById('tierWeekTitle').textContent = dict.tierWeekTitle;
+    document.getElementById('tierWeekDesc').textContent = dict.tierWeekDesc;
+    document.getElementById('tierMonthTitle').textContent = dict.tierMonthTitle;
+    document.getElementById('tierMonthDesc').textContent = dict.tierMonthDesc;
+
+    updateIgniteButtonText();
+
+    document.getElementById('postcardBtn').textContent = dict.postcardBtn;
+    document.getElementById('shareBurningBtn').textContent = dict.shareBurningBtn;
+    document.getElementById('blowOutBtn').textContent = dict.blowOutBtn;
+    document.getElementById('startFreshBtn').textContent = dict.startFreshBtn;
+    document.getElementById('removeExpiredBtn').textContent = dict.removeExpiredBtn;
+
+    document.getElementById('memoryTitle').textContent = dict.memoryTitle;
+    document.getElementById('memorySub').textContent = dict.memorySub;
+
+    document.getElementById('navHomeLabel').textContent = dict.navHome;
+    document.getElementById('navCreateLabel').textContent = dict.navCreate;
+    document.getElementById('navMemoryLabel').textContent = dict.navMemory;
+
+    document.getElementById('modalTierTitle').textContent = dict[selectedTier.titleKey] || dict.tierWeekTitle;
+    document.getElementById('modalTierDesc').textContent = dict.modalTierDesc;
+    document.getElementById('cancelPayBtn').textContent = dict.cancelBtn;
+    updateTonWalletUI();
+    selectPaymentMethod(paymentMethod);
+
+    document.getElementById('postcardModalTitle').textContent = dict.postcardModalTitle;
+    document.getElementById('postcardModalSub').textContent = dict.postcardModalSub;
+    document.getElementById('tapPreviewHint').textContent = dict.tapPreviewHint;
+    document.getElementById('forwardTelegramBtn').textContent = dict.forwardTelegramBtn;
+    document.getElementById('closePostcardBtn').textContent = dict.closeBtn;
+    document.getElementById('screenshotHint').textContent = dict.screenshotHint;
+    document.getElementById('cleanViewerCloseBtn').textContent = dict.cleanViewerCloseBtn;
+
+    renderCommunitySparks();
+    renderMemoryList();
+
+    if (currentCandle) {
+      const localized = getLocalizedCandleFields(currentCandle);
+      document.getElementById('viewPurpose').textContent = localized.purpose;
+      document.getElementById('viewName').textContent = localized.name;
+      document.getElementById('viewNote').textContent = `«${localized.note}»`;
+      startCountdown(currentCandle);
+    }
+  }
+
+  document.addEventListener('click', (e) => {
+    const picker = document.getElementById('langPicker');
+    if (picker && !picker.contains(e.target)) {
+      closeLangMenu();
+    }
+  });
+
   initTonConnect();
+  applyLanguage(currentLang, false);
   startAmbientCounterPulse();
   initFlameAnimation('flameCanvas', 1);
   initFlameAnimation('activeFlameCanvas', 1.12, () => isCurrentCandleExpired);
-  renderCommunitySparks();
   syncFromTelegramCloud();
   trackEvent('open_app');
 </script>
