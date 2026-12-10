@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Свет Памяти — Цифровой уголок тишины</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tonconnect/ui@latest/dist/tonconnect-ui.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -429,6 +430,60 @@
       margin-left: 10px;
     }
 
+    .pay-method-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .method-btn {
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-card);
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .method-btn.active {
+      border-color: var(--accent-gold);
+      background: rgba(245, 194, 107, 0.14);
+      color: var(--accent-gold);
+    }
+
+    .ton-wallet-box {
+      display: none;
+      margin-bottom: 14px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(255, 255, 255, 0.03);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .ton-wallet-box.visible {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ton-link-btn {
+      background: none;
+      border: none;
+      color: var(--accent-gold);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      text-decoration: underline;
+    }
+
     .custom-stars-box {
       display: none;
       text-align: left;
@@ -830,7 +885,7 @@
 
     <span class="label">Формат и время</span>
     <div class="tiers-list" id="tiersList">
-      <div class="tier-card selected" data-tier="free" data-hours="3" data-stars="0">
+      <div class="tier-card selected" data-tier="free" data-hours="3" data-stars="0" data-ton="0">
         <div class="tier-info">
           <h4>Тихий огонёк · 3 часа</h4>
           <p>Базовое горение в тишине</p>
@@ -838,37 +893,37 @@
         <div class="tier-price">Бесплатно</div>
       </div>
 
-      <div class="tier-card" data-tier="halfday" data-hours="12" data-stars="custom">
+      <div class="tier-card" data-tier="halfday" data-hours="12" data-stars="custom" data-ton="custom">
         <div class="tier-info">
           <h4>Яркий огонёк · 12 часов</h4>
-          <p>Горит полдня · Любой вклад от 1 ⭐</p>
+          <p>Горит полдня · Любой вклад от 1 ⭐ или 0.05 TON</p>
         </div>
-        <div class="tier-price">от 1 ⭐</div>
+        <div class="tier-price">от 1 ⭐ / 0.1 TON</div>
       </div>
 
-      <div class="tier-card" data-tier="day" data-hours="24" data-stars="50">
+      <div class="tier-card" data-tier="day" data-hours="24" data-stars="50" data-ton="0.5">
         <div class="tier-info">
           <h4>Сутки света · 24 часа</h4>
           <p>Горит целый день · Поддержка проекта</p>
         </div>
-        <div class="tier-price">50 ⭐</div>
+        <div class="tier-price">50 ⭐ / 0.5 TON</div>
       </div>
 
-      <div class="tier-card" data-tier="week" data-hours="168" data-stars="120">
+      <div class="tier-card" data-tier="week" data-hours="168" data-stars="120" data-ton="1.2">
         <span class="tier-badge">Частый выбор</span>
         <div class="tier-info">
           <h4>Неделя света · 7 дней</h4>
           <p>Непрерывный свет · Поддержка проекта</p>
         </div>
-        <div class="tier-price">120 ⭐</div>
+        <div class="tier-price">120 ⭐ / 1.2 TON</div>
       </div>
 
-      <div class="tier-card" data-tier="month" data-hours="720" data-stars="250">
+      <div class="tier-card" data-tier="month" data-hours="720" data-stars="250" data-ton="2.5">
         <div class="tier-info">
           <h4>Месяц света · 30 дней</h4>
           <p>Неугасимая свеча · Знак поддержки автора</p>
         </div>
-        <div class="tier-price">250 ⭐</div>
+        <div class="tier-price">250 ⭐ / 2.5 TON</div>
       </div>
     </div>
 
@@ -930,23 +985,33 @@
     <h3 id="modalTierTitle">Неделя света</h3>
     <p id="modalTierDesc">Этот огонёк будет тихо гореть выбранное время в знак вашей памяти и тепла, а также станет поддержкой развития проекта.</p>
 
+    <div class="pay-method-switch" id="payMethodSwitch">
+      <button type="button" class="method-btn active" id="methodStarsBtn" onclick="selectPaymentMethod('stars')">⭐ Stars</button>
+      <button type="button" class="method-btn" id="methodTonBtn" onclick="selectPaymentMethod('ton')">💎 TON</button>
+    </div>
+
+    <div class="ton-wallet-box" id="tonWalletBox">
+      <span id="tonWalletStatus">Кошелёк TON не подключён</span>
+      <button type="button" class="ton-link-btn" id="tonWalletActionBtn" onclick="handleTonWalletAction()">Подключить</button>
+    </div>
+
     <div class="custom-stars-box" id="customStarsBox">
-      <label class="label" for="customStarsInput">Количество звёзд (от 1)</label>
+      <label class="label" id="customAmountLabel" for="customStarsInput">Количество звёзд (от 1)</label>
       <input
         class="text-input"
         id="customStarsInput"
         type="number"
-        inputmode="numeric"
+        inputmode="decimal"
         min="1"
         max="100000"
         step="1"
         value="3"
-        oninput="updateCustomStarsButton()"
+        oninput="updateCustomAmountButton()"
       />
     </div>
 
     <div class="actions-stack">
-      <button class="btn-primary" id="confirmStarsBtn" onclick="confirmStarsPayment()">Зажечь свечу за 120 ⭐</button>
+      <button class="btn-primary" id="confirmStarsBtn" onclick="confirmPayment()">Зажечь свечу за 120 ⭐</button>
       <button class="btn-secondary" onclick="closeModal('starsModal')">Отмена</button>
     </div>
     <div class="save-hint" id="starsStatusHint">Оплата проходит в Telegram Stars (XTR) через защищённый счёт бота.</div>
@@ -987,6 +1052,8 @@
 <script>
   const BOT_URL = 'https://t.me/svet_pamyati_bot';
   const WORKER_URL = 'https://svet-pamyati-stars.dwmakci.workers.dev';
+  const TON_RECEIVER_ADDRESS = 'UQApc3rz_DgBgbp6iqzXxwtIjycneo7mPqge4iC8_-pSaxF2';
+  const TON_MANIFEST_URL = 'https://burazcoin.github.io/svet-pamyati/tonconnect-manifest.json';
   const STORAGE_KEY = 'svet_candles_v1';
   const DELETED_KEY = 'svet_deleted_ids_v1';
   const MAX_STORED_CANDLES = 100;
@@ -998,6 +1065,72 @@
     try {
       tg.setHeaderColor('#0b0c10');
       tg.setBackgroundColor('#0b0c10');
+    } catch (e) {}
+  }
+
+  let tonConnectUI = null;
+  let connectedTonWallet = null;
+
+  function formatShortAddress(addr) {
+    if (!addr || addr.length < 10) return addr || '';
+    return `${addr.slice(0, 5)}…${addr.slice(-4)}`;
+  }
+
+  function updateTonWalletUI() {
+    const statusEl = document.getElementById('tonWalletStatus');
+    const actionBtn = document.getElementById('tonWalletActionBtn');
+    if (!statusEl || !actionBtn) return;
+
+    const friendlyAddr = connectedTonWallet && connectedTonWallet.account
+      ? (window.TON_CONNECT_UI && window.TON_CONNECT_UI.toUserFriendlyAddress
+          ? window.TON_CONNECT_UI.toUserFriendlyAddress(connectedTonWallet.account.address)
+          : connectedTonWallet.account.address)
+      : null;
+
+    if (friendlyAddr) {
+      statusEl.textContent = `Кошелёк: ${formatShortAddress(friendlyAddr)}`;
+      actionBtn.textContent = 'Отключить';
+    } else {
+      statusEl.textContent = 'Кошелёк TON не подключён';
+      actionBtn.textContent = 'Подключить';
+    }
+  }
+
+  function initTonConnect() {
+    if (!window.TON_CONNECT_UI || !window.TON_CONNECT_UI.TonConnectUI) return;
+    try {
+      tonConnectUI = new window.TON_CONNECT_UI.TonConnectUI({
+        manifestUrl: TON_MANIFEST_URL,
+        actionsConfiguration: {
+          twaReturnUrl: BOT_URL
+        }
+      });
+
+      if (tonConnectUI.wallet) {
+        connectedTonWallet = tonConnectUI.wallet;
+      }
+      updateTonWalletUI();
+
+      tonConnectUI.onStatusChange((wallet) => {
+        connectedTonWallet = wallet;
+        updateTonWalletUI();
+      });
+    } catch (e) {
+      // Игнорируем ошибку инициализации при недоступном манифесте в локальной среде
+    }
+  }
+
+  async function handleTonWalletAction() {
+    if (!tonConnectUI) initTonConnect();
+    if (!tonConnectUI) return;
+    try {
+      if (connectedTonWallet) {
+        await tonConnectUI.disconnect();
+        connectedTonWallet = null;
+        updateTonWalletUI();
+      } else {
+        await tonConnectUI.openModal();
+      }
     } catch (e) {}
   }
 
@@ -1037,7 +1170,15 @@
   }
 
   let selectedPurpose = 'Светлая память';
-  let selectedTier = { tier: 'free', hours: 3, stars: 0, isCustom: false, title: 'Тихий огонёк · 3 часа' };
+  let selectedTier = {
+    tier: 'free',
+    hours: 3,
+    stars: 0,
+    ton: 0,
+    isCustom: false,
+    title: 'Тихий огонёк · 3 часа'
+  };
+  let paymentMethod = 'stars'; // 'stars' | 'ton'
   let deletedIds = new Set(JSON.parse(localStorage.getItem(DELETED_KEY) || '[]'));
   let candles = JSON.parse(localStorage.getItem(STORAGE_KEY) || localStorage.getItem('svet_candles') || '[]')
     .filter(c => c && c.id && !deletedIds.has(c.id));
@@ -1613,13 +1754,16 @@
       document.querySelectorAll('#tiersList .tier-card').forEach(c => c.classList.remove('selected'));
       card.classList.add('selected');
       const rawStars = card.dataset.stars;
-      const isCustom = rawStars === 'custom';
-      const stars = isCustom ? 3 : Number(rawStars);
+      const rawTon = card.dataset.ton;
+      const isCustom = rawStars === 'custom' || rawTon === 'custom';
+      const stars = rawStars === 'custom' ? 3 : Number(rawStars);
+      const ton = rawTon === 'custom' ? 0.1 : Number(rawTon);
 
       selectedTier = {
         tier: card.dataset.tier,
         hours: Number(card.dataset.hours),
         stars,
+        ton,
         isCustom,
         title: card.querySelector('h4').textContent
       };
@@ -1627,9 +1771,9 @@
       if (stars === 0 && !isCustom) {
         btn.textContent = 'Зажечь свечу бесплатно';
       } else if (isCustom) {
-        btn.textContent = 'Указать звёзды (от 1 ⭐)';
+        btn.textContent = 'Указать сумму (от 1 ⭐ или 0.05 TON)';
       } else {
-        btn.textContent = `Зажечь свечу за ${stars} ⭐`;
+        btn.textContent = `Зажечь свечу (${stars} ⭐ / ${ton} TON)`;
       }
       haptic('light');
     };
@@ -1644,17 +1788,97 @@
     return val;
   }
 
-  function updateCustomStarsButton() {
-    if (!selectedTier.isCustom) return;
-    const val = getCustomStarsValue();
+  function getCustomTonValue() {
+    const input = document.getElementById('customStarsInput');
+    const normalized = String(input ? input.value : '0.1').replace(',', '.').trim();
+    const val = Number(normalized);
+    if (!Number.isFinite(val) || val < 0.05 || val > 10000) {
+      return null;
+    }
+    return Math.round(val * 1000) / 1000;
+  }
+
+  function selectPaymentMethod(method) {
+    paymentMethod = method;
+    const starsBtn = document.getElementById('methodStarsBtn');
+    const tonBtn = document.getElementById('methodTonBtn');
+    const tonBox = document.getElementById('tonWalletBox');
+    const customBox = document.getElementById('customStarsBox');
+    const customLabel = document.getElementById('customAmountLabel');
+    const customInput = document.getElementById('customStarsInput');
+    const hint = document.getElementById('starsStatusHint');
+
+    starsBtn.classList.toggle('active', method === 'stars');
+    tonBtn.classList.toggle('active', method === 'ton');
+    tonBox.classList.toggle('visible', method === 'ton');
+
+    if (method === 'ton') {
+      initTonConnect();
+      updateTonWalletUI();
+      if (selectedTier.isCustom) {
+        customBox.classList.add('visible');
+        customLabel.textContent = 'Сумма в TON (от 0.05)';
+        customInput.step = '0.05';
+        customInput.min = '0.05';
+        const currentNum = Number(String(customInput.value).replace(',', '.'));
+        if (!Number.isFinite(currentNum) || currentNum < 0.05 || Number.isInteger(currentNum)) {
+          customInput.value = '0.1';
+        }
+      } else {
+        customBox.classList.remove('visible');
+      }
+      hint.textContent = `Перевод в TON на кошелёк ${formatShortAddress(TON_RECEIVER_ADDRESS)} через TON Connect.`;
+    } else {
+      if (selectedTier.isCustom) {
+        customBox.classList.add('visible');
+        customLabel.textContent = 'Количество звёзд (от 1)';
+        customInput.step = '1';
+        customInput.min = '1';
+        const currentNum = Number(String(customInput.value).replace(',', '.'));
+        if (!Number.isInteger(currentNum) || currentNum < 1) {
+          customInput.value = '3';
+        }
+      } else {
+        customBox.classList.remove('visible');
+      }
+      hint.textContent = 'Оплата проходит в Telegram Stars (XTR) через защищённый счёт бота.';
+    }
+
+    updateCustomAmountButton();
+    haptic('light');
+  }
+
+  function updateCustomAmountButton() {
     const btn = document.getElementById('confirmStarsBtn');
     const hint = document.getElementById('starsStatusHint');
-    if (val === null) {
-      btn.textContent = 'Зажечь свечу';
-      hint.textContent = 'Введите целое число звёзд от 1 до 100000 (например, 3).';
+
+    if (paymentMethod === 'ton') {
+      if (selectedTier.isCustom) {
+        const tonVal = getCustomTonValue();
+        if (tonVal === null) {
+          btn.textContent = 'Зажечь свечу в TON';
+          hint.textContent = 'Укажите сумму в TON от 0.05 (например, 0.1).';
+        } else {
+          btn.textContent = `Зажечь свечу за ${tonVal} TON`;
+          hint.textContent = `Перевод ${tonVal} TON на ${formatShortAddress(TON_RECEIVER_ADDRESS)} через TON Connect.`;
+        }
+      } else {
+        btn.textContent = `Зажечь свечу за ${selectedTier.ton} TON`;
+      }
+      return;
+    }
+
+    if (selectedTier.isCustom) {
+      const val = getCustomStarsValue();
+      if (val === null) {
+        btn.textContent = 'Зажечь свечу';
+        hint.textContent = 'Введите целое число звёзд от 1 до 100000 (например, 3).';
+      } else {
+        btn.textContent = `Зажечь свечу за ${val} ⭐`;
+        hint.textContent = 'Оплата проходит в Telegram Stars (XTR) через защищённый счёт бота.';
+      }
     } else {
-      btn.textContent = `Зажечь свечу за ${val} ⭐`;
-      hint.textContent = 'Оплата проходит в Telegram Stars (XTR) через защищённый счёт бота.';
+      btn.textContent = `Зажечь свечу за ${selectedTier.stars} ⭐`;
     }
   }
 
@@ -1665,23 +1889,86 @@
       createAndOpenCandle(false);
     } else {
       document.getElementById('modalTierTitle').textContent = selectedTier.title;
-      const customBox = document.getElementById('customStarsBox');
       const btn = document.getElementById('confirmStarsBtn');
       btn.disabled = false;
-
-      if (selectedTier.isCustom) {
-        customBox.classList.add('visible');
-        const input = document.getElementById('customStarsInput');
-        if (!input.value) input.value = '3';
-        updateCustomStarsButton();
-      } else {
-        customBox.classList.remove('visible');
-        btn.textContent = `Зажечь свечу за ${selectedTier.stars} ⭐`;
-        document.getElementById('starsStatusHint').textContent = 'Оплата проходит в Telegram Stars (XTR) через защищённый счёт бота.';
-      }
-
+      selectPaymentMethod(paymentMethod);
       document.getElementById('starsModal').classList.add('open');
     }
+  }
+
+  async function confirmTonPayment() {
+    if (isPayingStars) return;
+    haptic('heavy');
+
+    const btn = document.getElementById('confirmStarsBtn');
+    const hint = document.getElementById('starsStatusHint');
+
+    let payableTon = selectedTier.ton;
+    if (selectedTier.isCustom) {
+      const customTon = getCustomTonValue();
+      if (customTon === null) {
+        hint.textContent = 'Укажите корректную сумму в TON от 0.05 (например, 0.1).';
+        return;
+      }
+      payableTon = customTon;
+    }
+
+    if (!tonConnectUI) initTonConnect();
+    if (!tonConnectUI) {
+      hint.textContent = 'TON Connect не удалось инициализировать в этом окружении.';
+      return;
+    }
+
+    if (!connectedTonWallet) {
+      hint.textContent = 'Подключите TON-кошелёк, чтобы отправить оплату...';
+      try {
+        await tonConnectUI.openModal();
+      } catch (e) {}
+      if (!tonConnectUI.wallet) {
+        hint.textContent = 'Кошелёк не подключён — оплата отменена.';
+        return;
+      }
+      connectedTonWallet = tonConnectUI.wallet;
+      updateTonWalletUI();
+    }
+
+    const nanoAmount = String(Math.round(payableTon * 1e9));
+    isPayingStars = true;
+    const originalBtnText = `Зажечь свечу за ${payableTon} TON`;
+    btn.disabled = true;
+    btn.textContent = 'Подтвердите в кошельке...';
+    hint.textContent = `Подпишите перевод ${payableTon} TON на ${formatShortAddress(TON_RECEIVER_ADDRESS)}.`;
+
+    try {
+      await tonConnectUI.sendTransaction({
+        validUntil: Math.floor(Date.now() / 1000) + 300,
+        messages: [
+          {
+            address: TON_RECEIVER_ADDRESS,
+            amount: nanoAmount
+          }
+        ]
+      });
+
+      trackEvent(`ignite_ton_${selectedTier.tier}`, selectedTier.tier);
+      isPayingStars = false;
+      btn.disabled = false;
+      btn.textContent = originalBtnText;
+      closeModal('starsModal');
+      createAndOpenCandle(true);
+    } catch (err) {
+      isPayingStars = false;
+      btn.disabled = false;
+      btn.textContent = originalBtnText;
+      hint.textContent = 'Перевод не подтверждён или отменён в кошельке.';
+    }
+  }
+
+  async function confirmPayment() {
+    if (paymentMethod === 'ton') {
+      return confirmTonPayment();
+    }
+    return confirmStarsPayment();
   }
 
   async function confirmStarsPayment() {
@@ -1773,7 +2060,14 @@
 
     const tiers = document.querySelectorAll('#tiersList .tier-card');
     tiers.forEach((card, idx) => card.classList.toggle('selected', idx === 0));
-    selectedTier = { tier: 'free', hours: 3, stars: 0, isCustom: false, title: 'Тихий огонёк · 3 часа' };
+    selectedTier = {
+      tier: 'free',
+      hours: 3,
+      stars: 0,
+      ton: 0,
+      isCustom: false,
+      title: 'Тихий огонёк · 3 часа'
+    };
     document.getElementById('igniteBtn').textContent = 'Зажечь свечу бесплатно';
   }
 
@@ -2032,6 +2326,7 @@
     document.getElementById(id).classList.remove('open');
   }
 
+  initTonConnect();
   startAmbientCounterPulse();
   initFlameAnimation('flameCanvas', 1);
   initFlameAnimation('activeFlameCanvas', 1.12, () => isCurrentCandleExpired);
