@@ -19,8 +19,8 @@
       --text-muted: #9a968e;
       --accent-gold: #f5c26b;
       --accent-amber: #e68a2e;
-      --danger-text: #e07a7a;
-      --danger-border: rgba(224, 122, 122, 0.28);
+      --danger-text: #c98686;
+      --danger-border: rgba(201, 134, 134, 0.24);
       --font-serif: 'Cormorant Garamond', Georgia, serif;
       --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     }
@@ -56,7 +56,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 4px 0 12px;
+      padding: 4px 0 10px;
       z-index: 5;
     }
 
@@ -154,10 +154,10 @@
     }
 
     #activeFlameCanvas {
-      width: 280px;
-      height: 320px;
+      width: 270px;
+      height: 295px;
       display: block;
-      margin: 4px 0;
+      margin: 2px 0;
     }
 
     .ambient-lights {
@@ -276,7 +276,7 @@
       padding: 11px 16px;
       border-radius: 14px;
       border: 1px solid var(--danger-border);
-      background: rgba(224, 122, 122, 0.06);
+      background: rgba(201, 134, 134, 0.05);
       color: var(--danger-text);
       font-weight: 500;
       font-size: 13px;
@@ -286,7 +286,7 @@
     }
 
     .btn-danger-ghost:active {
-      background: rgba(224, 122, 122, 0.14);
+      background: rgba(201, 134, 134, 0.14);
     }
 
     .section-title {
@@ -447,7 +447,16 @@
       flex-direction: column;
       align-items: center;
       justify-content: flex-start;
-      padding-top: 8px;
+    }
+
+    .active-first-fold {
+      width: 100%;
+      min-height: calc(100vh - 154px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 0 6px;
     }
 
     .timer-pill {
@@ -458,7 +467,6 @@
       border: 1px solid var(--border-gold);
       padding: 5px 14px;
       border-radius: 99px;
-      margin-bottom: 8px;
     }
 
     .timer-pill.expired {
@@ -473,7 +481,6 @@
       border-radius: 16px;
       padding: 16px;
       width: 100%;
-      margin: 10px 0 0;
     }
 
     .dedication-card.expired {
@@ -511,7 +518,7 @@
     }
 
     .active-actions-below {
-      margin-top: 24px;
+      margin-top: 12px;
       padding-bottom: 12px;
     }
 
@@ -580,13 +587,15 @@
     }
 
     .delete-icon-btn {
-      width: 30px;
-      height: 30px;
-      border-radius: 10px;
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
       border: 1px solid var(--danger-border);
-      background: rgba(224, 122, 122, 0.08);
+      background: rgba(201, 134, 134, 0.05);
       color: var(--danger-text);
-      font-size: 13px;
+      font-size: 12px;
+      font-weight: 400;
+      line-height: 1;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -596,7 +605,7 @@
 
     .delete-icon-btn:active {
       transform: scale(0.92);
-      background: rgba(224, 122, 122, 0.2);
+      background: rgba(201, 134, 134, 0.16);
     }
 
     .empty-state {
@@ -868,24 +877,26 @@
 
   <section class="screen" id="screen-active">
     <div class="active-candle-box">
-      <div class="timer-pill" id="activeTimer">Осталось: 02:59:59</div>
-      <canvas id="activeFlameCanvas" width="280" height="320"></canvas>
+      <div class="active-first-fold">
+        <div class="timer-pill" id="activeTimer">Осталось: 02:59:59</div>
+        <canvas id="activeFlameCanvas" width="270" height="295"></canvas>
 
-      <div class="dedication-card" id="activeDedicationCard">
-        <div class="dedication-purpose" id="viewPurpose">Светлая память</div>
-        <div class="dedication-name" id="viewName">Для себя</div>
-        <div class="dedication-note" id="viewNote">«Пусть внутри будет светло и спокойно»</div>
+        <div class="dedication-card" id="activeDedicationCard">
+          <div class="dedication-purpose" id="viewPurpose">Светлая память</div>
+          <div class="dedication-name" id="viewName">Для себя</div>
+          <div class="dedication-note" id="viewNote">«Пусть внутри будет светло и спокойно»</div>
+        </div>
       </div>
 
       <div class="actions-stack active-actions-below" id="activeBurningActions">
         <button class="btn-primary" id="postcardBtn" onclick="openPostcardModal()">Создать памятную открытку</button>
         <button class="btn-secondary" onclick="shareCandleText()">Отправить близкому в Telegram</button>
-        <button class="btn-danger-ghost" onclick="deleteCurrentCandle()">Удалить эту свечу</button>
+        <button class="btn-danger-ghost" onclick="deleteCurrentCandle()">Задуть эту свечу</button>
       </div>
 
       <div class="actions-stack active-actions-below" id="activeExpiredActions" style="display: none;">
         <button class="btn-primary" onclick="startFreshCandle()">Зажечь новую свечу</button>
-        <button class="btn-danger-ghost" onclick="deleteCurrentCandle()">Удалить эту свечу</button>
+        <button class="btn-danger-ghost" onclick="deleteCurrentCandle()">Задуть эту свечу</button>
       </div>
     </div>
   </section>
@@ -959,11 +970,11 @@
 <div class="modal-backdrop" id="deleteConfirmModal">
   <div class="modal-card">
     <div style="font-size: 30px; margin-bottom: 8px;">🕯</div>
-    <h3>Удалить свечу?</h3>
-    <p id="deleteConfirmText">Запись будет удалена из раздела «Моя память» на всех ваших устройствах.</p>
+    <h3>Задуть свечу?</h3>
+    <p id="deleteConfirmText">Вы уверены, что хотите задуть эту свечу?</p>
     <div class="actions-stack">
-      <button class="btn-danger-ghost" id="confirmDeleteBtn" onclick="confirmDeleteCandle()">Да, удалить свечу</button>
-      <button class="btn-secondary" onclick="closeModal('deleteConfirmModal')">Оставить</button>
+      <button class="btn-danger-ghost" id="confirmDeleteBtn" onclick="confirmDeleteCandle()">Да, задуть свечу</button>
+      <button class="btn-secondary" onclick="closeModal('deleteConfirmModal')">Пусть горит</button>
     </div>
   </div>
 </div>
@@ -1190,7 +1201,7 @@
     pendingDeleteId = id;
     const textEl = document.getElementById('deleteConfirmText');
     if (textEl) {
-      textEl.textContent = `Удалить свечу «${target.name}» из раздела «Моя память»?`;
+      textEl.textContent = `Вы уверены, что хотите задуть свечу «${target.name}»?`;
     }
     haptic('light');
     document.getElementById('deleteConfirmModal').classList.add('open');
@@ -1238,7 +1249,6 @@
     const cx = canvas.width / 2;
     const baseY = canvas.height * 0.77;
 
-    // Очень мягкий тусклый уголёк без яркого ореола
     const emberGlow = ctx.createRadialGradient(cx, baseY - 8 * scale, 1, cx, baseY - 8 * scale, 18 * scale);
     emberGlow.addColorStop(0, 'rgba(235, 110, 45, 0.35)');
     emberGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
@@ -1247,7 +1257,6 @@
     ctx.arc(cx, baseY - 8 * scale, 18 * scale, 0, Math.PI * 2);
     ctx.fill();
 
-    // Оплывшая, заметно укороченная свеча с натёками воска
     const candleW = 38 * scale;
     const candleH = 38 * scale;
     const candleGrad = ctx.createLinearGradient(cx - candleW / 2, baseY, cx + candleW / 2, baseY);
@@ -1260,14 +1269,12 @@
     ctx.roundRect(cx - candleW / 2, baseY, candleW, candleH, [8, 8, 3, 3]);
     ctx.fill();
 
-    // Мягкие натёки воска по краю
     ctx.fillStyle = 'rgba(222, 211, 194, 0.72)';
     ctx.beginPath();
     ctx.roundRect(cx - candleW * 0.34, baseY, 5 * scale, 18 * scale, 3);
     ctx.roundRect(cx + candleW * 0.16, baseY, 4 * scale, 13 * scale, 2);
     ctx.fill();
 
-    // Тлеющий фитилёк
     const wickTipX = cx + 1.5 * scale;
     const wickTipY = baseY - 8 * scale;
     ctx.strokeStyle = '#3b322c';
@@ -1283,7 +1290,6 @@
     ctx.arc(wickTipX, wickTipY, 2.2 * scale, 0, Math.PI * 2);
     ctx.fill();
 
-    // Лёгкая ниточка дымка, поднимающаяся вверх и тающая
     for (let i = 0; i < 4; i++) {
       const phase = ((t * 0.22 + i * 0.25) % 1);
       const sy = wickTipY - 4 * scale - phase * 68 * scale;
@@ -1519,6 +1525,8 @@
     document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
     const navEl = document.getElementById('nav-' + name);
     if (navEl) navEl.classList.add('active');
+
+    window.scrollTo({ top: 0, behavior: 'instant' });
 
     if (name === 'memory') {
       syncFromTelegramCloud();
@@ -1838,10 +1846,10 @@
             <button
               class="delete-icon-btn"
               type="button"
-              title="Удалить свечу"
-              aria-label="Удалить свечу"
+              title="Задуть свечу"
+              aria-label="Задуть свечу"
               onclick="requestDeleteCandle(${Number(c.id)}, event)"
-            >🗑</button>
+            >✕</button>
           </div>
         </div>
       `;
