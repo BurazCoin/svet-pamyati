@@ -49,7 +49,7 @@
       display: flex;
       flex-direction: column;
       position: relative;
-      padding: 16px 18px 88px;
+      padding: 16px 18px 96px;
     }
 
     .top-bar {
@@ -151,6 +151,13 @@
       width: 240px;
       height: 290px;
       display: block;
+    }
+
+    #activeFlameCanvas {
+      width: 280px;
+      height: 320px;
+      display: block;
+      margin: 4px 0;
     }
 
     .ambient-lights {
@@ -439,7 +446,8 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
+      justify-content: flex-start;
+      padding-top: 8px;
     }
 
     .timer-pill {
@@ -450,7 +458,13 @@
       border: 1px solid var(--border-gold);
       padding: 5px 14px;
       border-radius: 99px;
-      margin-bottom: 12px;
+      margin-bottom: 8px;
+    }
+
+    .timer-pill.expired {
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.05);
+      border-color: var(--border-subtle);
     }
 
     .dedication-card {
@@ -459,7 +473,11 @@
       border-radius: 16px;
       padding: 16px;
       width: 100%;
-      margin: 14px 0 18px;
+      margin: 10px 0 0;
+    }
+
+    .dedication-card.expired {
+      opacity: 0.84;
     }
 
     .dedication-purpose {
@@ -490,6 +508,11 @@
       flex-direction: column;
       gap: 10px;
       width: 100%;
+    }
+
+    .active-actions-below {
+      margin-top: 24px;
+      padding-bottom: 12px;
     }
 
     .memory-list {
@@ -846,17 +869,22 @@
   <section class="screen" id="screen-active">
     <div class="active-candle-box">
       <div class="timer-pill" id="activeTimer">Осталось: 02:59:59</div>
-      <canvas id="activeFlameCanvas" width="220" height="250"></canvas>
+      <canvas id="activeFlameCanvas" width="280" height="320"></canvas>
 
-      <div class="dedication-card">
+      <div class="dedication-card" id="activeDedicationCard">
         <div class="dedication-purpose" id="viewPurpose">Светлая память</div>
         <div class="dedication-name" id="viewName">Для себя</div>
         <div class="dedication-note" id="viewNote">«Пусть внутри будет светло и спокойно»</div>
       </div>
 
-      <div class="actions-stack">
+      <div class="actions-stack active-actions-below" id="activeBurningActions">
         <button class="btn-primary" id="postcardBtn" onclick="openPostcardModal()">Создать памятную открытку</button>
         <button class="btn-secondary" onclick="shareCandleText()">Отправить близкому в Telegram</button>
+        <button class="btn-danger-ghost" onclick="deleteCurrentCandle()">Удалить эту свечу</button>
+      </div>
+
+      <div class="actions-stack active-actions-below" id="activeExpiredActions" style="display: none;">
+        <button class="btn-primary" onclick="startFreshCandle()">Зажечь новую свечу</button>
         <button class="btn-danger-ghost" onclick="deleteCurrentCandle()">Удалить эту свечу</button>
       </div>
     </div>
@@ -1003,6 +1031,7 @@
   let candles = JSON.parse(localStorage.getItem(STORAGE_KEY) || localStorage.getItem('svet_candles') || '[]')
     .filter(c => c && c.id && !deletedIds.has(c.id));
   let currentCandle = null;
+  let isCurrentCandleExpired = false;
   let pendingDeleteId = null;
   let timerInterval = null;
   let counterDrift = 0;
@@ -1188,6 +1217,7 @@
     if (currentCandle && currentCandle.id === idToRemove) {
       clearInterval(timerInterval);
       currentCandle = null;
+      isCurrentCandleExpired = false;
       switchScreen('memory');
     } else {
       renderMemoryList();
@@ -1203,21 +1233,93 @@
     { x: 74, y: 75, text: 'Игорь · Светлая память' }
   ];
 
-  function initFlameAnimation(canvasId, scale = 1) {
+  function drawSmolderingCandle(ctx, canvas, t, scale) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const cx = canvas.width / 2;
+    const baseY = canvas.height * 0.77;
+
+    // Очень мягкий тусклый уголёк без яркого ореола
+    const emberGlow = ctx.createRadialGradient(cx, baseY - 8 * scale, 1, cx, baseY - 8 * scale, 18 * scale);
+    emberGlow.addColorStop(0, 'rgba(235, 110, 45, 0.35)');
+    emberGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = emberGlow;
+    ctx.beginPath();
+    ctx.arc(cx, baseY - 8 * scale, 18 * scale, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Оплывшая, заметно укороченная свеча с натёками воска
+    const candleW = 38 * scale;
+    const candleH = 38 * scale;
+    const candleGrad = ctx.createLinearGradient(cx - candleW / 2, baseY, cx + candleW / 2, baseY);
+    candleGrad.addColorStop(0, '#9c8f7d');
+    candleGrad.addColorStop(0.45, '#c7b9a5');
+    candleGrad.addColorStop(1, '#7a6e5f');
+
+    ctx.fillStyle = candleGrad;
+    ctx.beginPath();
+    ctx.roundRect(cx - candleW / 2, baseY, candleW, candleH, [8, 8, 3, 3]);
+    ctx.fill();
+
+    // Мягкие натёки воска по краю
+    ctx.fillStyle = 'rgba(222, 211, 194, 0.72)';
+    ctx.beginPath();
+    ctx.roundRect(cx - candleW * 0.34, baseY, 5 * scale, 18 * scale, 3);
+    ctx.roundRect(cx + candleW * 0.16, baseY, 4 * scale, 13 * scale, 2);
+    ctx.fill();
+
+    // Тлеющий фитилёк
+    const wickTipX = cx + 1.5 * scale;
+    const wickTipY = baseY - 8 * scale;
+    ctx.strokeStyle = '#3b322c';
+    ctx.lineWidth = 2 * scale;
+    ctx.beginPath();
+    ctx.moveTo(cx, baseY);
+    ctx.quadraticCurveTo(cx + 2 * scale, baseY - 4 * scale, wickTipX, wickTipY);
+    ctx.stroke();
+
+    const pulse = 0.55 + Math.sin(t * 2.2) * 0.25;
+    ctx.fillStyle = `rgba(255, 128, 52, ${pulse})`;
+    ctx.beginPath();
+    ctx.arc(wickTipX, wickTipY, 2.2 * scale, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Лёгкая ниточка дымка, поднимающаяся вверх и тающая
+    for (let i = 0; i < 4; i++) {
+      const phase = ((t * 0.22 + i * 0.25) % 1);
+      const sy = wickTipY - 4 * scale - phase * 68 * scale;
+      const sx = wickTipX + Math.sin(phase * 5.2 + i * 1.4) * (9 * scale) + phase * 5 * scale;
+      const sr = (2.2 + phase * 6.5) * scale;
+      const alpha = Math.sin(phase * Math.PI) * 0.24;
+
+      ctx.fillStyle = `rgba(195, 198, 206, ${Math.max(0, alpha)})`;
+      ctx.beginPath();
+      ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function initFlameAnimation(canvasId, scale = 1, isExpiredFn = null) {
     const canvas = document.getElementById(canvasId);
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     let t = Math.random() * 100;
 
     function draw() {
+      if (typeof isExpiredFn === 'function' && isExpiredFn()) {
+        drawSmolderingCandle(ctx, canvas, t, scale);
+        t += 0.045;
+        requestAnimationFrame(draw);
+        return;
+      }
+
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       const cx = canvas.width / 2;
       const baseY = canvas.height * 0.72;
 
       const glowRadius = (75 + Math.sin(t * 2.5) * 6) * scale;
       const aura = ctx.createRadialGradient(cx, baseY - 45 * scale, 4, cx, baseY - 45 * scale, glowRadius);
-      aura.addColorStop(0, 'rgba(255, 195, 95, 0.32)');
-      aura.addColorStop(0.55, 'rgba(230, 120, 30, 0.10)');
+      aura.addColorStop(0, 'rgba(255, 195, 95, 0.34)');
+      aura.addColorStop(0.55, 'rgba(230, 120, 30, 0.11)');
       aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
       ctx.fillStyle = aura;
       ctx.beginPath();
@@ -1600,6 +1702,35 @@
     document.getElementById('candleName').value = '';
     document.getElementById('candleNote').value = '';
     document.getElementById('customPurposeInput').value = '';
+    document.getElementById('customPurposeBox').classList.remove('visible');
+
+    const chips = document.querySelectorAll('#purposeChips .chip');
+    chips.forEach((c, idx) => c.classList.toggle('selected', idx === 0));
+    selectedPurpose = 'Светлая память';
+
+    const tiers = document.querySelectorAll('#tiersList .tier-card');
+    tiers.forEach((card, idx) => card.classList.toggle('selected', idx === 0));
+    selectedTier = { tier: 'free', hours: 3, stars: 0, isCustom: false, title: 'Тихий огонёк · 3 часа' };
+    document.getElementById('igniteBtn').textContent = 'Зажечь свечу бесплатно';
+  }
+
+  function startFreshCandle() {
+    resetCreateForm();
+    switchScreen('create');
+    haptic('light');
+  }
+
+  function applyActiveCandleMode(expired) {
+    isCurrentCandleExpired = Boolean(expired);
+    const timerEl = document.getElementById('activeTimer');
+    const cardEl = document.getElementById('activeDedicationCard');
+    const burningActions = document.getElementById('activeBurningActions');
+    const expiredActions = document.getElementById('activeExpiredActions');
+
+    timerEl.classList.toggle('expired', isCurrentCandleExpired);
+    cardEl.classList.toggle('expired', isCurrentCandleExpired);
+    burningActions.style.display = isCurrentCandleExpired ? 'none' : 'flex';
+    expiredActions.style.display = isCurrentCandleExpired ? 'flex' : 'none';
   }
 
   function createAndOpenCandle(isPremium) {
@@ -1636,6 +1767,7 @@
       ? 'Открыть памятную открытку ✨'
       : 'Создать памятную открытку';
 
+    applyActiveCandleMode(candle.expiresAt <= Date.now());
     switchScreen('active');
     startCountdown(candle);
   }
@@ -1648,10 +1780,12 @@
       const diff = candle.expiresAt - Date.now();
       if (diff <= 0) {
         timerEl.textContent = 'Свеча тихо догорела';
+        applyActiveCandleMode(true);
         clearInterval(timerInterval);
         updateOnlineCounter();
         return;
       }
+      applyActiveCandleMode(false);
       const totalSec = Math.floor(diff / 1000);
       const days = Math.floor(totalSec / 86400);
       const hrs = Math.floor((totalSec % 86400) / 3600);
@@ -1837,7 +1971,7 @@
 
   startAmbientCounterPulse();
   initFlameAnimation('flameCanvas', 1);
-  initFlameAnimation('activeFlameCanvas', 0.85);
+  initFlameAnimation('activeFlameCanvas', 1.12, () => isCurrentCandleExpired);
   renderCommunitySparks();
   syncFromTelegramCloud();
   trackEvent('open_app');
